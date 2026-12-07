@@ -115,15 +115,15 @@ describe('remote signer relays in the panel', () => {
       const input = pane.querySelector<HTMLInputElement>('#relay-input')!;
       input.value = 'relay.pri';
       input.dispatchEvent(new InputEvent('input'));
-      // Suggestions arrive after a lookup; a slow CI runner needs more than a fixed few ms, so wait for them.
-      const options = () => [...pane.querySelectorAll('[role=option] code')].map((node) => node.textContent);
-      await vi.waitFor(async () => {
+      const options = async () => {
         await pane.updateComplete;
-        expect(options()).toEqual(suggest ? ['relay.primal.net'] : []);
-      }, { timeout: 2000 });
-      if (!suggest) {
+        return [...pane.querySelectorAll('[role=option] code')].map((node) => node.textContent);
+      };
+      // Reading the monitor report checks its signature, which can take a while on a slow runner.
+      if (suggest) await vi.waitFor(async () => expect(await options()).toEqual(['relay.primal.net']), { timeout: 3000, interval: 20 });
+      else {
         await tick(50);
-        expect(options()).toEqual([]);
+        expect(await options()).toEqual([]);
       }
       document.body.innerHTML = '';
     }
