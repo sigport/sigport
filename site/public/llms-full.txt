@@ -184,7 +184,15 @@ Options go to the adapter's factory, or to `all()` under the adapter's id:
 ```ts
 all({
   metamask: { snapId: 'npm:@sigport/snap' },
-  remote: { relays: ['wss://relay.nsec.app'] },
+  remote: {
+    relays: [
+      'wss://relay.ditto.pub',
+      'wss://bucket.coracle.social',
+      'wss://relay.nip46.com',
+      'wss://ephemeral.snowflare.cc',
+      'wss://relay.t6x.host',
+    ],
+  },
   passkey: { rpName: 'My app' },
   local: { minPassword: 16 },
   guest: { label: 'Try the demo' },
@@ -315,18 +323,31 @@ While relays are checked and the code is made, `state.pairing` is `{ uri: null, 
 The code tells the signer which relay to answer on. sigport tries the relays in order and shows the code only once one answers, so nobody scans a code no signer can reach:
 
 ```ts
-all({ remote: { relays: ['wss://relay.nsec.app', 'wss://relay.damus.io', 'wss://nos.lol'] } });
+all({
+  remote: {
+    relays: [
+      'wss://relay.ditto.pub',
+      'wss://bucket.coracle.social',
+      'wss://relay.nip46.com',
+      'wss://ephemeral.snowflare.cc',
+      'wss://relay.t6x.host',
+    ],
+  },
+});
 ```
 
 ```html
-<sigport-signin relays="wss://relay.nsec.app,wss://nos.lol" relay-timeout="3000"></sigport-signin>
+<sigport-signin
+  relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
+  relay-timeout="3000"
+></sigport-signin>
 ```
 
 - A relay that does not answer within `relay-timeout` (4000 ms by default) is skipped.
 - If none answers, no code is shown. The panel says so, with `Try again` and `Change relays`.
 - If the relay drops while the code is shown and stays down for `dropAfterMs` (5000 ms), a new code is made on the next relay. That happens once through the list, never back to a relay that already failed.
 
-Under the code, `via relay.nsec.app · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`, and `Reset` goes back to yours. With `storage: null`, nothing is remembered.
+Under the code, `via relay.ditto.pub · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`, and `Reset` goes back to yours. With `storage: null`, nothing is remembered.
 
 An adapter of your own gets the same by listing `relays` in its `pairing`. Its `start` is then called with the `relay` that answered, and may return `lost`, a promise that resolves if that relay goes away.
 

@@ -251,7 +251,12 @@ const accents = [['', 'Graphite'], ['#2563eb', 'Blue'], ['#7c3aed', 'Violet'], [
             <pre><code id="markup"></code></pre>
           </fieldset>
         </form>
-        <sigport-signin app-name="sigport" namespace="sigport-site" suggest-relays compact hide-footer></sigport-signin>
+        <sigport-signin
+          app-name="sigport"
+          namespace="sigport-site"
+          relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
+          suggest-relays compact hide-footer
+        ></sigport-signin>
         <p>Live. Nothing leaves your browser until you pick a signer.</p>
       </section>
     </main>
@@ -324,6 +329,7 @@ const accents = [['', 'Graphite'], ['#2563eb', 'Blue'], ['#7c3aed', 'Violet'], [
           }
 
           const lines = ['<sigport-signin'];
+          if (on.has('remote')) lines.push(`  relays="${panel.getAttribute('relays')}"`);
           if (custom) lines.push('  class="custom"', '  sides="none" hide-chevrons');
           if (exclude) lines.push(`  exclude="${exclude}"`);
           if (theme !== 'auto') lines.push(`  theme="${theme}"`);
