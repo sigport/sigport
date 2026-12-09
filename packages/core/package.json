@@ -1,6 +1,6 @@
 {
   "name": "@sigport/core",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Headless Nostr sign-in: adapters for NIP-07 extensions, remote signers (NIP-46), passkeys, MetaMask Snaps and OneKey wallets.",
   "license": "MIT",
   "type": "module",
