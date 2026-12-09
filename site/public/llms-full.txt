@@ -308,6 +308,8 @@ To show a `Show a pairing code` button first, and make the code only when it is 
 
 An adapter of your own decides with `pairing.auto` in its view (default `true`).
 
+`manual-pairing` holds the code back whoever made the session, including one you pass in with `sigport`: the panel opens the view with `sigport.choose(id, { autoPairing: false })`. A headless UI does the same, then calls `sigport.startPairing()` when the person asks for the code. With `paste-first` as well, the panel draws an "Or pair from the signer" button among the paste field's buttons instead of the `Show a pairing code` row: see [Matching an existing screen](./customize#matching-an-existing-screen).
+
 While relays are checked and the code is made, `state.pairing` is `{ uri: null, checks }`. Once it is ready, `state.pairing.uri` is the code to draw and `state.pairing.relay` the relay it names. Going back, or signing in another way, stops the wait.
 
 ## Pairing relays
@@ -710,7 +712,7 @@ The parts `viewport` (the box whose height animates), `track` (the strip that sl
 
 - `bare` drops the card's background, border and radius, so the panel sits inside your modal.
 - `hide-footer` removes "Secured by sigport".
-- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
+- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
 - `compact` gives a shorter layout for tight spaces: a smaller code, copy beside the relay, and field labels read only by screen readers.
 - `motion="none"` turns the animations off; `--sigport-duration` retimes them. See [Motion](#motion).
 

@@ -96,6 +96,8 @@ To show a `Show a pairing code` button first, and make the code only when it is 
 
 An adapter of your own decides with `pairing.auto` in its view (default `true`).
 
+`manual-pairing` holds the code back whoever made the session, including one you pass in with `sigport`: the panel opens the view with `sigport.choose(id, { autoPairing: false })`. A headless UI does the same, then calls `sigport.startPairing()` when the person asks for the code. With `paste-first` as well, the panel draws an "Or pair from the signer" button among the paste field's buttons instead of the `Show a pairing code` row: see [Matching an existing screen](./customize#matching-an-existing-screen).
+
 While relays are checked and the code is made, `state.pairing` is `{ uri: null, checks }`. Once it is ready, `state.pairing.uri` is the code to draw and `state.pairing.relay` the relay it names. Going back, or signing in another way, stops the wait.
 
 ## Pairing relays

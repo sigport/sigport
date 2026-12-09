@@ -630,7 +630,9 @@ export class SigportSignIn extends LitElement {
       this.targetHeight = this.destination()?.offsetHeight || undefined;
       // Move focus into the pane that arrived, for keyboard and screen reader users, without scrolling the page.
       const pane = this.find(deep ? '.pane.detail' : '.pane.list');
-      pane?.querySelector<HTMLElement>(deep ? (this.back === 'actions' ? '.view-title' : '.back') : 'h2')?.focus?.({ preventScroll: true });
+      // Back above the title takes focus; with Back among the buttons, the screen's heading does (or Back, when it has no heading).
+      const target = deep ? (this.back === 'actions' ? (pane?.querySelector<HTMLElement>('.view-title') ?? pane?.querySelector<HTMLElement>('[part~="back"]')) : pane?.querySelector<HTMLElement>('.back')) : pane?.querySelector<HTMLElement>('h2');
+      target?.focus?.({ preventScroll: true });
     });
   }
 

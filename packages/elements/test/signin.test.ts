@@ -232,6 +232,7 @@ describe('<sigport-signin>', () => {
   it('holds back the pairing code under manual-pairing with a session the page passed in', async () => {
     const element = document.createElement('sigport-signin') as SigportSignIn;
     element.setAttribute('manual-pairing', '');
+    element.setAttribute('hide-chevrons', '');
     element.sigport = createSigport({ adapters: all(), storage: null, scope: {} as PageScope, waitMs: 5 });
     document.body.append(element);
     await element.sigport.detect();
@@ -241,7 +242,9 @@ describe('<sigport-signin>', () => {
     await element.updateComplete;
     expect(element.sigport.getState().screen).toEqual({ name: 'view', adapter: 'remote' });
     expect(element.sigport.getState().pairing).toBeNull();
-    expect(element.shadowRoot!.querySelector('.pane.detail button.row[part~="row-pairing"]')).not.toBeNull();
+    const pair = element.shadowRoot!.querySelector('.pane.detail button.row[part~="row-pairing"]')!;
+    expect(pair.textContent).toContain('Show a pairing code');
+    expect(pair.querySelector('.chev')).toBeNull();
     element.remove();
   });
 

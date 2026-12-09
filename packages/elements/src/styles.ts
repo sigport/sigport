@@ -248,7 +248,7 @@ export const styles = css`
   .btn.primary { color: var(--sigport-accent-ink); background: var(--sigport-accent); border-color: var(--sigport-accent); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn.quiet { border-color: transparent; background: none; color: var(--sigport-muted); }
-  .btn.quiet:hover:not(:disabled) { color: var(--sigport-ink); }
+  .btn.back-action:hover { color: var(--sigport-ink); }
 
   .or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--sigport-muted); }
   .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--sigport-line); }
