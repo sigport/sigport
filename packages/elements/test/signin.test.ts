@@ -194,25 +194,133 @@ describe('<sigport-signin>', () => {
     expect(slot!.textContent).toContain(pubkey.slice(0, 8));
     element.remove();
   });
-  it('puts the paste field first when asked', async () => {
+  async function openView(attributes: Record<string, string>, id: string, configure?: (element: SigportSignIn) => void): Promise<{ element: SigportSignIn; detail: Element }> {
     const element = document.createElement('sigport-signin') as SigportSignIn;
-    element.setAttribute('manual-pairing', '');
-    element.setAttribute('paste-first', '');
-    element.setAttribute('hide-chevrons', '');
+    for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+    configure?.(element);
     document.body.append(element);
     await element.updateComplete;
     await element.sigport!.detect();
-    await element.sigport!.choose('remote');
+    await element.updateComplete;
+    element.shadowRoot!.querySelector<HTMLButtonElement>(`.pane.list button.row[data-adapter="${id}"]`)!.click();
     await tick();
     await element.updateComplete;
-    const detail = element.shadowRoot!.querySelector('.pane.detail')!;
-    const form = detail.querySelector('form')!;
-    const pair = [...detail.querySelectorAll('button.row')].find((row) => row.textContent?.includes('Show a pairing code'))!;
-    expect(form).not.toBeNull();
-    expect(pair).not.toBeUndefined();
-    expect(form.compareDocumentPosition(pair) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    return { element, detail: element.shadowRoot!.querySelector('.pane.detail')! };
+  }
+
+  it('under manual-pairing paste-first, shows the paste field with an "Or pair" button, and nothing else until it is pressed', async () => {
+    const { element, detail } = await openView({ 'manual-pairing': '', 'paste-first': '', 'hide-apps': '', 'back': 'actions' }, 'remote');
+    const actions = detail.querySelector('form .actions')!;
+    const words = [...actions.querySelectorAll('button')].map((button) => button.textContent!.trim());
+    expect(words).toEqual(['Connect', 'Or pair from the signer', 'Back']);
+    expect(detail.querySelector('.or')).toBeNull();
+    expect(detail.querySelector('figure.qr')).toBeNull();
+    expect(detail.querySelector('button.row')).toBeNull();
+    expect(element.sigport!.getState().pairing).toBeNull();
+
+    actions.querySelector<HTMLButtonElement>('[part~="pair"]')!.click();
+    await tick();
+    await element.updateComplete;
+    expect(element.sigport!.getState().pairing).not.toBeNull();
+    expect(detail.querySelector('[part~="pair"]')).toBeNull();
     expect(detail.textContent).toContain('or pair from the signer');
-    expect(pair.querySelector('.chev')).toBeNull();
+    const form = detail.querySelector('form')!;
+    expect(form.compareDocumentPosition(detail.querySelector('figure.qr')!) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    element.remove();
+  });
+
+  it('holds back the pairing code under manual-pairing with a session the page passed in', async () => {
+    const element = document.createElement('sigport-signin') as SigportSignIn;
+    element.setAttribute('manual-pairing', '');
+    element.sigport = createSigport({ adapters: all(), storage: null, scope: {} as PageScope, waitMs: 5 });
+    document.body.append(element);
+    await element.sigport.detect();
+    await element.updateComplete;
+    rows(element).find((row) => row.dataset.adapter === 'remote')!.click();
+    await tick();
+    await element.updateComplete;
+    expect(element.sigport.getState().screen).toEqual({ name: 'view', adapter: 'remote' });
+    expect(element.sigport.getState().pairing).toBeNull();
+    expect(element.shadowRoot!.querySelector('.pane.detail button.row[part~="row-pairing"]')).not.toBeNull();
+    element.remove();
+  });
+
+  it('names a row\'s name and note, the toggle, and field labels as parts', async () => {
+    const element = await mount({} as PageScope);
+    const row = rows(element).find((button) => button.dataset.adapter === 'readonly')!;
+    expect(row.querySelector('[part~="name"]')!.textContent).toBe('Read-only');
+    expect(row.querySelector('[part~="note"]')!.textContent).toBe('See as anyone, sign nothing');
+    const toggle = element.shadowRoot!.querySelector('.pane.list [part~="toggle"]');
+    expect(toggle?.tagName).toBe('BUTTON');
+    await element.sigport!.choose('readonly');
+    await element.updateComplete;
+    expect(element.shadowRoot!.querySelector('.pane.detail [part~="field"] [part~="label"]')!.textContent).toBe('Identity');
+    element.remove();
+  });
+
+  it('keeps the list\'s header on a view under keep-header, with the view\'s title as a sub-heading', async () => {
+    const { element, detail } = await openView({ 'keep-header': '' }, 'local');
+    const header = detail.querySelector('header')!;
+    expect(header.querySelector('.label')!.textContent).toBe('Sign in');
+    expect(header.querySelector('[part~="title"]')!.textContent).toBe('Choose how to sign in');
+    expect(header.querySelector('[part~="lede"]')!.textContent).toContain('Your key stays with you');
+    const sub = detail.querySelector('[part~="view-title"]')!;
+    expect(sub.textContent).toBe('Create a local identity');
+    expect(sub.getAttribute('part')).toBe('view-title');
+    expect(header.compareDocumentPosition(sub) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    element.remove();
+
+    // Without it, the view's title takes the header's place, and is named both ways.
+    const plain = await openView({}, 'local');
+    expect(plain.detail.querySelector('header [part~="title"]')!.textContent).toBe('Create a local identity');
+    expect(plain.detail.querySelector('header [part~="view-title"]')).not.toBeNull();
+    expect(plain.detail.querySelector('.back[part~="back"]')).not.toBeNull();
+    plain.element.remove();
+  });
+
+  it('puts Back among the actions under back="actions", and gives screens without buttons a row for it', async () => {
+    const { element, detail } = await openView({ back: 'actions' }, 'readonly');
+    expect(detail.querySelector('button.back')).toBeNull();
+    const buttons = [...detail.querySelectorAll('form .actions button')].map((button) => button.textContent!.trim());
+    expect(buttons).toEqual(['Continue', 'Back']);
+    detail.querySelector<HTMLButtonElement>('[part~="back"]')!.click();
+    await tick();
+    expect(element.sigport!.getState().screen.name).toBe('list');
+    element.remove();
+
+    const catalog = await openView({ back: 'actions' }, 'extension');
+    const last = [...catalog.detail.children].at(-1)!;
+    expect(last.querySelector('[part~="back"]')!.textContent!.trim()).toBe('Back');
+    catalog.element.remove();
+  });
+
+  it('draws the view note before the buttons under view-note="before", as a part', async () => {
+    const { element, detail } = await openView({ 'view-note': 'before' }, 'local');
+    const note = detail.querySelector('[part~="view-note"]')!;
+    expect(note.textContent).toContain('encrypted with this password');
+    const actions = detail.querySelector('form .actions')!;
+    expect(note.compareDocumentPosition(actions) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    expect(detail.querySelector('form')!.contains(note)).toBe(true);
+    element.remove();
+
+    const after = await openView({}, 'local');
+    const afterNote = after.detail.querySelector('[part~="view-note"]')!;
+    expect(after.detail.querySelector('form .actions')!.compareDocumentPosition(afterNote) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+    after.element.remove();
+  });
+
+  it('puts the page\'s words in place of an adapter\'s with `views`', async () => {
+    const { element, detail } = await openView({ 'manual-pairing': '', 'paste-first': '' }, 'remote', (panel) => {
+      panel.views = {
+        remote: { title: 'Connect a remote signer', lede: '', fields: { code: { label: 'Pairing code', placeholder: 'paste the code your signer shows' } }, actions: { connect: 'Link' } },
+      };
+    });
+    expect(detail.querySelector('[part~="view-title"]')!.textContent).toBe('Connect a remote signer');
+    expect(detail.querySelector('[part~="view-lede"]')).toBeNull();
+    const input = detail.querySelector<HTMLInputElement>('input[name="code"]')!;
+    expect(input.placeholder).toBe('paste the code your signer shows');
+    expect(detail.querySelector('[part~="label"]')!.textContent).toBe('Pairing code');
+    expect(detail.querySelector('button[type="submit"]')!.textContent!.trim()).toBe('Link');
     element.remove();
   });
 });

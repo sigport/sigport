@@ -1,4 +1,4 @@
-export { createSigport, selectAdapters, type Screen, type Sigport, type SigportOptions, type SigportState } from './sigport.js';
+export { createSigport, selectAdapters, type ChooseOptions, type Screen, type Sigport, type SigportOptions, type SigportState } from './sigport.js';
 export { defineAdapter } from './define.js';
 export { planSignIn } from './plan.js';
 export { describeError, DEFAULT_MESSAGES } from './errors.js';

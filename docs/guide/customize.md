@@ -102,7 +102,18 @@ To make the panel look like a sign-in screen you already have, without subclassi
 - `hide-chevrons` draws no chevron on rows that open another view.
 - `sides="disabled"` keeps the square on the right of a row only on rows that can't be used, such as a missing extension's link to NIP-07. `sides="none"` drops them all. The default, `all`, also gives usable rows an info or apps square.
 - `hide-apps="extension"` hides only that adapter's apps (a comma-separated list of ids; bare `hide-apps` hides them all). With the extension's apps hidden, a missing extension is a disabled "None found" row with an info square, rather than a row that opens the extension list.
-- `paste-first`, with `manual-pairing`, puts the remote signer's paste field first, then "or pair from the signer" and the button that shows the code.
+- `paste-first`, with `manual-pairing`, puts the remote signer's paste field first. Until the code is asked for, the view draws only the field and its buttons, one of them "Or pair from the signer" (`::part(pair)`); pressing it draws the code under the field. `manual-pairing` holds back the code with any session, including one you pass in.
+- `keep-header` keeps the list's label, title and lede on every adapter's screen, and shows the screen's own title as a smaller heading under them (`::part(view-title)`; its lede is `view-lede`). Without it, the screen's title and lede take the header's place.
+- `back="actions"` puts Back at the end of a screen's buttons, as a quiet button (`::part(back)`), rather than above the title (`back="top"`, the default). A screen with no buttons of its own gets a row for it.
+- `view-note="before"` draws a view's note, such as the create view's explanation, before its buttons rather than after them. It is `::part(view-note)`.
+- The `views` property puts your words in place of an adapter's own, by adapter id: the view's `title`, `lede` and `note`, each field's `label` and `placeholder`, each action's words, and the `pairing` button's. An empty `title` or `lede` draws nothing.
+
+  ```js
+  panel.views = {
+    remote: { title: 'Connect a remote signer', lede: '', fields: { code: { placeholder: 'paste the code your signer shows' } } },
+    readonly: { fields: { person: { placeholder: 'Paste any form of it' } } },
+  };
+  ```
 - Each method's tile is its own part, `tile-<id>`, so it can be colored on its own:
 
   ```css
@@ -127,7 +138,7 @@ sigport-signin::part(title) { font-family: 'Fraunces', serif; }
 sigport-signin::part(row) { min-height: 56px; }
 ```
 
-The parts are `card`, `header`, `title`, `lede`, `list`, `item`, `row`, `tile`, `side`, `button`, `more` (a `Show more` button), `field`, `input`, `qr`, `qr-code` (the code itself, a link on phones), `relay` (the relay line under it), `relays` and `suggestions` (the relays editor and its suggestions), and `error`. The moving parts are `viewport`, `track`, `pane`, `pane-list` and `pane-detail`: see [Motion](#motion). Each adapter's tile is also `tile-<id>`, such as `tile-extension`.
+The parts are `card`, `header`, `title`, `lede`, `list`, `item`, `row`, `name` and `note` (a row's two lines of words), `tile`, `side`, `toggle` (the "Other sign-in options" button), `back`, `view-title`, `view-lede` and `view-note` (an adapter's screen's own title, lede and note), `button`, `pair` (the "Or pair from the signer" button), `more` (a `Show more` button), `field` (a label and its input), `label` (a field's label), `input`, `qr`, `qr-code` (the code itself, a link on phones), `relay` (the relay line under it), `relays` and `suggestions` (the relays editor and its suggestions), and `error`. The moving parts are `viewport`, `track`, `pane`, `pane-list` and `pane-detail`: see [Motion](#motion). Each adapter's tile is also `tile-<id>`, such as `tile-extension`.
 
 `::part()` can't be combined with classes, so a row's emphasis, adapter and state are parts too:
 

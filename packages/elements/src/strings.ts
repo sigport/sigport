@@ -54,6 +54,10 @@ export const DEFAULT_STRINGS = {
   orPaste: 'or paste a code',
   /** Between the paste field and the pairing code, under `paste-first`. */
   orPair: 'or pair from the signer',
+  /** The button that shows the pairing code, among the actions, under `manual-pairing paste-first`. */
+  pairInstead: 'Or pair from the signer',
+  /** The Back button among the actions, under `back="actions"`. */
+  backAction: 'Back',
   apps: 'Apps',
   extensionsTitle: 'Browser extensions',
   extensionsLede: 'An extension keeps your key in this browser and signs when a site asks. Pick one to sign in, or get one.',

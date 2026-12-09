@@ -74,6 +74,12 @@ export interface SigportOptions {
   readonly onSignOut?: () => void;
 }
 
+/** Options for `choose()`. */
+export interface ChooseOptions {
+  /** `false`: open the view without starting its pairing code, as if the adapter's pairing set `auto: false`. */
+  readonly autoPairing?: boolean;
+}
+
 /** A sign-in session: state to draw, and actions to call. Framework-free. */
 export interface Sigport {
   /** The adapters in use, after `include` and `exclude`. */
@@ -93,8 +99,11 @@ export interface Sigport {
   detect(): Promise<Plan>;
   /** Read the page again, after the person installed something. */
   recheck(): Promise<Plan>;
-  /** What a row does: sign in with one click, or open the adapter's view or catalog. */
-  choose(id: string): Promise<void>;
+  /**
+   * What a row does: sign in with one click, or open the adapter's view or catalog.
+   * `autoPairing: false` opens a view without starting its pairing code, whatever the adapter says: `startPairing()` starts it later.
+   */
+  choose(id: string, options?: ChooseOptions): Promise<void>;
   /** Open an adapter's list of apps. */
   openCatalog(id: string): void;
   /** Back: to the view from its relays, else to the list, stopping any pairing. */
@@ -332,7 +341,7 @@ export function createSigport(options: SigportOptions): Sigport {
       detection = read();
       return detection;
     },
-    async choose(id) {
+    async choose(id, options) {
       const adapter = byId.get(id);
       if (!adapter) return;
       const usable = ['ready', 'possible'].includes(state.availability[id] ?? 'ready');
@@ -349,7 +358,7 @@ export function createSigport(options: SigportOptions): Sigport {
         set({ screen: { name: 'view', adapter: id }, error: null });
         const pairing = viewOf(id)?.pairing;
         // Not awaited: pairing lasts until a signer answers or the person leaves.
-        if (pairing && pairing.auto !== false) void sigport.startPairing();
+        if (pairing && pairing.auto !== false && options?.autoPairing !== false) void sigport.startPairing();
       } else if (adapter.catalog?.length) sigport.openCatalog(id);
     },
     openCatalog(id) {

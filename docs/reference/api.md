@@ -35,7 +35,7 @@ Nothing touches the page until `detect()` runs, so a session is safe to create d
 | `subscribe(listener)` | Calls `listener(state)` on every change; returns the unsubscribe |
 | `detect()` | Reads the page once and plans the list; later calls return the first result |
 | `recheck()` | Reads the page again |
-| `choose(id)` | What a row does: one-click sign-in, or open the view or catalog |
+| `choose(id, options?)` | What a row does: one-click sign-in, or open the view or catalog. `{ autoPairing: false }` opens a view without starting its pairing code |
 | `openCatalog(id)` | Opens an adapter's list of apps |
 | `back()` | Back to the list, stopping pairing. From the relays screen, back to its view, still pairing |
 | `run(actionId, values)` | Runs an action of the open view |
@@ -132,4 +132,4 @@ The ranking, as a pure function.
 
 `@sigport/elements/define` registers `<sigport-signin>` and `<sigport-button>` with every built-in adapter.
 
-Attributes: `app-name`, `include`, `exclude`, `snap-id`, `relays`, `namespace`, `theme`, `bare`, `hide-footer`, `hide-apps` (bare for all, or adapter ids), `hide-chevrons`, `sides` (`all`, `disabled` or `none`), `paste-first`, `apps-limit` (a number, `auto` or `none`), `apps-more`, `manual-pairing`, `compact`, `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys`, `monitor-max-age`, `motion` (`auto`, `none` or `full`). Properties: `sigport`, `strings`, `animations`. Events: `sigport-signin` (`detail.account`), `sigport-signout`, `sigport-transition` (cancelable, before each animation). See [Motion](../guide/customize#motion). Slots: `account-<pubkey>`, an account's name. Parts: as in [Theming](../guide/customize#parts), plus `tile-<id>` per adapter and `row-<emphasis>`, `row-<id>`, `row-disabled`, `row-dashed`, `row-app`, `row-pairing` on rows.
+Attributes: `app-name`, `include`, `exclude`, `snap-id`, `relays`, `namespace`, `theme`, `bare`, `hide-footer`, `hide-apps` (bare for all, or adapter ids), `hide-chevrons`, `sides` (`all`, `disabled` or `none`), `paste-first`, `apps-limit` (a number, `auto` or `none`), `apps-more`, `manual-pairing`, `keep-header`, `back` (`top` or `actions`), `view-note` (`after` or `before`), `compact`, `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys`, `monitor-max-age`, `motion` (`auto`, `none` or `full`). Properties: `sigport`, `strings`, `animations`, `views` (an adapter's view words, by adapter id; see [Matching an existing screen](../guide/customize#matching-an-existing-screen)). Events: `sigport-signin` (`detail.account`), `sigport-signout`, `sigport-transition` (cancelable, before each animation). See [Motion](../guide/customize#motion). Slots: `account-<pubkey>`, an account's name. Parts: as in [Theming](../guide/customize#parts), plus `tile-<id>` per adapter and `row-<emphasis>`, `row-<id>`, `row-disabled`, `row-dashed`, `row-app`, `row-pairing` on rows.

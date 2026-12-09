@@ -1,4 +1,4 @@
-export { appsHidden, SigportSignIn, type HideApps, type SignInDetail, type Sides } from './signin.js';
+export { appsHidden, SigportSignIn, withWords, type BackPlacement, type HideApps, type NotePlacement, type SignInDetail, type Sides, type ViewWords, type Views } from './signin.js';
 export { SigportButton } from './button.js';
 export { DEFAULT_STRINGS, type Strings } from './strings.js';
 export { styles as graphite } from './styles.js';

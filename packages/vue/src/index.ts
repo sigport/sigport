@@ -1,5 +1,5 @@
 import { createSigport, type Sigport, type SigportOptions, type SigportState } from '@sigport/core';
-import type { Animations, Motion, SignInDetail, SigportSignIn, Strings } from '@sigport/elements';
+import type { Animations, BackPlacement, Motion, NotePlacement, SignInDetail, SigportSignIn, Strings, Views } from '@sigport/elements';
 import type { IAccount } from 'applesauce-accounts';
 import { defineComponent, h, inject, onMounted, onScopeDispose, provide, ref, shallowRef, watchEffect, type InjectionKey, type PropType, type ShallowRef } from 'vue';
 
@@ -58,6 +58,10 @@ const props = {
   appsLimit: [Number, String] as PropType<number | 'auto' | 'none'>,
   appsMore: String,
   manualPairing: Boolean,
+  keepHeader: Boolean,
+  back: String as PropType<BackPlacement>,
+  viewNote: String as PropType<NotePlacement>,
+  views: Object as PropType<Views>,
   compact: Boolean,
   relayTimeout: Number,
   suggestRelays: Boolean,
@@ -91,6 +95,7 @@ function wrapper(tag: 'sigport-signin' | 'sigport-button', name: string) {
         if (sigport) node.sigport = sigport;
         if (p.strings) node.strings = p.strings;
         node.animations = p.animations;
+        node.views = p.views;
       });
       return () =>
         h(tag, {
@@ -107,6 +112,9 @@ function wrapper(tag: 'sigport-signin' | 'sigport-button', name: string) {
           'apps-limit': p.appsLimit,
           'apps-more': p.appsMore,
           'manual-pairing': p.manualPairing ? '' : undefined,
+          'keep-header': p.keepHeader ? '' : undefined,
+          back: p.back,
+          'view-note': p.viewNote,
           compact: p.compact ? '' : undefined,
           'relay-timeout': p.relayTimeout,
           'suggest-relays': p.suggestRelays ? '' : undefined,
