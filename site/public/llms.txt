@@ -9,7 +9,7 @@
 - [Apps and pairing](https://sigport.dev/docs/guide/apps): the extension and signer app lists (`@sigport/apps`, JSON), `apps-limit` (number, `auto`, `none`), `hide-apps` (all, or adapter ids), `compact`, `manual-pairing`; pairing relays with failover, `suggest-relays` (NIP-66)
 - [Frameworks](https://sigport.dev/docs/guide/frameworks): React, Vue, Svelte, Solid, Angular, plain HTML
 - [Your own UI](https://sigport.dev/docs/guide/headless): the headless store and `describeRows`
-- [Theming and customizing](https://sigport.dev/docs/guide/customize): `--sigport-*` tokens, parts (including `tile-<id>`), strings, matching an existing screen (`hide-chevrons`, `sides`, `paste-first`, `account-<pubkey>` slot), subclassing
+- [Theming and customizing](https://sigport.dev/docs/guide/customize): `--sigport-*` tokens, parts (including `tile-<id>`), strings, matching an existing screen (`hide-chevrons`, `sides`, `paste-first`, `keep-header`, `back`, `view-note`, `views`, `account-<pubkey>` slot), subclassing
 - [The MetaMask Snap](https://sigport.dev/docs/guide/metamask-snap): `@sigport/snap`, its methods, NIP-06 identity, and where it installs today
 
 ## Adapters

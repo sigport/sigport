@@ -1,10 +1,10 @@
 <script>
   import { onMount } from 'svelte';
 
-  /** @type {{ sigport?: import('@sigport/core').Sigport, theme?: 'light' | 'dark' | 'auto', include?: string, exclude?: string, appName?: string, snapId?: string, hideApps?: boolean | string | string[], hideChevrons?: boolean, sides?: 'all' | 'disabled' | 'none', pasteFirst?: boolean, appsLimit?: number | 'auto' | 'none', appsMore?: string, manualPairing?: boolean, compact?: boolean, relayTimeout?: number, suggestRelays?: boolean, relayMonitors?: string | string[], monitorPubkeys?: string | string[], monitorMaxAge?: string, relays?: string | string[], namespace?: string, hideFooter?: boolean, motion?: 'auto' | 'none' | 'full', animations?: import('@sigport/elements').Animations, strings?: Record<string, string>, bare?: boolean, onsignin?: (account: import('applesauce-accounts').IAccount) => void, onsignout?: () => void }} */
-  let { sigport, theme = 'auto', include, exclude, appName, snapId, hideApps = false, hideChevrons = false, sides, pasteFirst = false, appsLimit, appsMore, manualPairing = false, compact = false, relayTimeout, suggestRelays = false, relayMonitors, monitorPubkeys, monitorMaxAge, relays, namespace, hideFooter = false, motion, animations, strings, bare = false, onsignin, onsignout } = $props();
+  /** @type {{ sigport?: import('@sigport/core').Sigport, theme?: 'light' | 'dark' | 'auto', include?: string, exclude?: string, appName?: string, snapId?: string, hideApps?: boolean | string | string[], hideChevrons?: boolean, sides?: 'all' | 'disabled' | 'none', pasteFirst?: boolean, appsLimit?: number | 'auto' | 'none', appsMore?: string, manualPairing?: boolean, keepHeader?: boolean, back?: 'top' | 'actions', viewNote?: 'before' | 'after', views?: import('@sigport/elements').Views, compact?: boolean, relayTimeout?: number, suggestRelays?: boolean, relayMonitors?: string | string[], monitorPubkeys?: string | string[], monitorMaxAge?: string, relays?: string | string[], namespace?: string, hideFooter?: boolean, motion?: 'auto' | 'none' | 'full', animations?: import('@sigport/elements').Animations, strings?: Record<string, string>, bare?: boolean, onsignin?: (account: import('applesauce-accounts').IAccount) => void, onsignout?: () => void }} */
+  let { sigport, theme = 'auto', include, exclude, appName, snapId, hideApps = false, hideChevrons = false, sides, pasteFirst = false, appsLimit, appsMore, manualPairing = false, keepHeader = false, back, viewNote, views, compact = false, relayTimeout, suggestRelays = false, relayMonitors, monitorPubkeys, monitorMaxAge, relays, namespace, hideFooter = false, motion, animations, strings, bare = false, onsignin, onsignout } = $props();
 
-  /** @type {HTMLElement & { sigport?: unknown, strings?: unknown, animations?: unknown } | undefined} */
+  /** @type {HTMLElement & { sigport?: unknown, strings?: unknown, animations?: unknown, views?: unknown } | undefined} */
   let element = $state();
 
   onMount(() => {
@@ -16,6 +16,7 @@
     if (sigport) element.sigport = sigport;
     if (strings) element.strings = strings;
     element.animations = animations;
+    element.views = views;
   });
 </script>
 
@@ -33,6 +34,9 @@
   apps-limit={appsLimit}
   apps-more={appsMore}
   manual-pairing={manualPairing ? '' : undefined}
+  keep-header={keepHeader ? '' : undefined}
+  {back}
+  view-note={viewNote}
   compact={compact ? '' : undefined}
   relay-timeout={relayTimeout}
   suggest-relays={suggestRelays ? '' : undefined}

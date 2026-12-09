@@ -349,3 +349,36 @@ describe('<sigport-button>', () => {
     await page.close();
   });
 });
+
+describe('a screen laid out like kernl\'s: header kept, Back among the actions, pairing on request', () => {
+  const KERNL = { 'keep-header': '', 'hide-apps': '', 'hide-chevrons': '', sides: 'disabled', 'paste-first': '', 'manual-pairing': '', back: 'actions', 'view-note': 'before' };
+
+  it('slides to the remote signer and back without a jump, focusing the screen\'s heading', async () => {
+    const page = await open(harness);
+    await mount(page, { attributes: KERNL, style: SLOW });
+    const list = await natural(page);
+    expectSmooth(await frames(page, REMOTE), { label: 'in:' });
+    await settled(page);
+    const focused = await page.evaluate(() => document.querySelector('sigport-signin')!.shadowRoot!.activeElement?.getAttribute('part'));
+    expect(focused).toBe('view-title');
+    const back = await frames(page, click('.pane.detail [part~="back"]'));
+    expectSmooth(back, { label: 'out:' });
+    expect(back.at(-1)!.height).toBe(list.card);
+    await settled(page);
+    await page.close();
+  });
+
+  it('grows smoothly to the pairing code when "Or pair from the signer" is pressed', async () => {
+    const page = await open(harness);
+    await mount(page, { attributes: KERNL, style: SLOW });
+    await frames(page, REMOTE);
+    await settled(page);
+    const before = await natural(page);
+    const run = await frames(page, click('.pane.detail [part~="pair"]'), 1600);
+    expectSmooth(run, { label: 'pair:' });
+    expect(run.at(-1)!.height).toBeGreaterThan(before.card + 150);
+    await settled(page);
+    expect(await page.evaluate(() => Boolean(document.querySelector('sigport-signin')!.shadowRoot!.querySelector('.pane.detail .qr-code')))).toBe(true);
+    await page.close();
+  });
+});

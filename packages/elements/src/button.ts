@@ -2,7 +2,7 @@ import { describeAccount, type Sigport, type SigportState } from '@sigport/core'
 import { LitElement, css, html, nothing, type TemplateResult } from 'lit';
 import { icon, PATHS } from './icons.js';
 import { runTransition, type Animations, type Motion } from './motion.js';
-import { SigportSignIn, appsLimitConverter, hideAppsConverter, type AppsLimit, type HideApps, type Sides } from './signin.js';
+import { SigportSignIn, appsLimitConverter, hideAppsConverter, type AppsLimit, type BackPlacement, type HideApps, type NotePlacement, type Sides, type Views } from './signin.js';
 import { DEFAULT_STRINGS, type Strings } from './strings.js';
 import { styles } from './styles.js';
 
@@ -53,6 +53,10 @@ export class SigportButton extends LitElement {
     monitorMaxAge: { attribute: 'monitor-max-age' },
     appsMore: { attribute: 'apps-more' },
     manualPairing: { type: Boolean, attribute: 'manual-pairing' },
+    keepHeader: { type: Boolean, attribute: 'keep-header' },
+    back: {},
+    viewNote: { attribute: 'view-note' },
+    views: { attribute: false },
     compact: { type: Boolean },
     hideFooter: { type: Boolean, attribute: 'hide-footer' },
     motion: { reflect: true },
@@ -81,6 +85,10 @@ export class SigportButton extends LitElement {
   declare monitorMaxAge: string | undefined;
   declare appsMore: string | undefined;
   declare manualPairing: boolean;
+  declare keepHeader: boolean;
+  declare back: BackPlacement;
+  declare viewNote: NotePlacement;
+  declare views: Views | undefined;
   declare compact: boolean;
   declare hideFooter: boolean;
   /** `auto` (the default) animates unless the system asks for reduced motion; `none` never animates; `full` always does. Passed to the panel. */
@@ -102,6 +110,9 @@ export class SigportButton extends LitElement {
     this.sides = 'all';
     this.pasteFirst = false;
     this.manualPairing = false;
+    this.keepHeader = false;
+    this.back = 'top';
+    this.viewNote = 'after';
     this.compact = false;
     this.suggestRelays = false;
     this.hideFooter = false;
@@ -198,7 +209,7 @@ export class SigportButton extends LitElement {
         <div class="wrap">
           <button type="button" class="close" aria-label=${t.close} @click=${() => void this.close()}>${icon(PATHS.close)}</button>
           ${this.sigport
-            ? html`<sigport-signin .sigport=${this.sigport} .strings=${this.strings} theme=${this.theme} .hideApps=${this.hideApps} ?hide-chevrons=${this.hideChevrons} .sides=${this.sides} ?paste-first=${this.pasteFirst} .appsLimit=${this.appsLimit} .appsMore=${this.appsMore} ?compact=${this.compact} ?hide-footer=${this.hideFooter} motion=${this.motion} .animations=${this.animations} @sigport-signin=${() => void this.close()}></sigport-signin>`
+            ? html`<sigport-signin .sigport=${this.sigport} .strings=${this.strings} theme=${this.theme} .hideApps=${this.hideApps} ?hide-chevrons=${this.hideChevrons} .sides=${this.sides} ?paste-first=${this.pasteFirst} ?manual-pairing=${this.manualPairing} ?keep-header=${this.keepHeader} back=${this.back} view-note=${this.viewNote} .views=${this.views} .appsLimit=${this.appsLimit} .appsMore=${this.appsMore} ?compact=${this.compact} ?hide-footer=${this.hideFooter} motion=${this.motion} .animations=${this.animations} @sigport-signin=${() => void this.close()}></sigport-signin>`
             : nothing}
         </div>
       </dialog>

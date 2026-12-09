@@ -9,7 +9,7 @@
 - [Apps and pairing](https://sigport.dev/docs/guide/apps): the extension and signer app lists (`@sigport/apps`, JSON), `apps-limit` (number, `auto`, `none`), `hide-apps` (all, or adapter ids), `compact`, `manual-pairing`; pairing relays with failover, `suggest-relays` (NIP-66)
 - [Frameworks](https://sigport.dev/docs/guide/frameworks): React, Vue, Svelte, Solid, Angular, plain HTML
 - [Your own UI](https://sigport.dev/docs/guide/headless): the headless store and `describeRows`
-- [Theming and customizing](https://sigport.dev/docs/guide/customize): `--sigport-*` tokens, parts (including `tile-<id>`), strings, matching an existing screen (`hide-chevrons`, `sides`, `paste-first`, `account-<pubkey>` slot), subclassing
+- [Theming and customizing](https://sigport.dev/docs/guide/customize): `--sigport-*` tokens, parts (including `tile-<id>`), strings, matching an existing screen (`hide-chevrons`, `sides`, `paste-first`, `keep-header`, `back`, `view-note`, `views`, `account-<pubkey>` slot), subclassing
 - [The MetaMask Snap](https://sigport.dev/docs/guide/metamask-snap): `@sigport/snap`, its methods, NIP-06 identity, and where it installs today
 
 ## Adapters
@@ -315,6 +315,8 @@ To show a `Show a pairing code` button first, and make the code only when it is 
 | `remote({ autoPairing: false })` | `manual-pairing` |
 
 An adapter of your own decides with `pairing.auto` in its view (default `true`).
+
+`manual-pairing` holds the code back whoever made the session, including one you pass in with `sigport`: the panel opens the view with `sigport.choose(id, { autoPairing: false })`. A headless UI does the same, then calls `sigport.startPairing()` when the person asks for the code. With `paste-first` as well, the panel draws an "Or pair from the signer" button among the paste field's buttons instead of the `Show a pairing code` row: see [Matching an existing screen](./customize#matching-an-existing-screen).
 
 While relays are checked and the code is made, `state.pairing` is `{ uri: null, checks }`. Once it is ready, `state.pairing.uri` is the code to draw and `state.pairing.relay` the relay it names. Going back, or signing in another way, stops the wait.
 
@@ -663,10 +665,65 @@ sigport-button {
 | `--sigport-ink`, `--sigport-muted` | Text |
 | `--sigport-line`, `--sigport-line-strong` | Borders |
 | `--sigport-top-bg` | The suggested row's fill |
-| `--sigport-danger` | Errors |
+| `--sigport-danger`, `--sigport-ok` | Errors; a relay that answered |
 | `--sigport-radius`, `--sigport-width` | Corner radius, panel width |
 | `--sigport-pad`, `--sigport-lede-size` | Padding inside the card (`clamp(20px, 5vw, 32px)`), the lede's font size (`14px`) |
-| `--sigport-font`, `--sigport-mono`, `--sigport-ease` | Type and motion |
+| `--sigport-font`, `--sigport-mono` | Type |
+| `--sigport-duration`, `--sigport-ease` | Motion: see [Motion](#motion) |
+| `--sigport-hover-duration`, `--sigport-pulse-duration`, `--sigport-pulse-ease` | A row's hover; the pulsing dot while waiting |
+
+## Motion
+
+The panel slides between the list and each method's screen. The card's height follows its content: when the panel slides, when you click `Show more`, when an error appears, when the pairing code arrives. When a screen is swapped in place, such as the relays editor or signing in, the new content fades in. `<sigport-button>`'s dialog fades in and out. A slide never jumps: the app list is fitted to the window before the slide starts, and the pane that leaves keeps its content until it is out of sight.
+
+Every animation can be turned off, retimed or replaced.
+
+**Off.** `motion="auto"` is the default. It animates unless the system asks for reduced motion. `motion="none"` never animates. `motion="full"` always animates, even under reduced motion. With motion off, every change is instant, and focus still moves to the new screen.
+
+```html
+<sigport-signin motion="none"></sigport-signin>
+```
+
+**Timing.** `--sigport-duration` (`340ms`) times slides and height changes. Swaps and the dialog take 60% of it. `0ms` turns all of them off. Each kind can be set on its own with `--sigport-{slide,resize,swap,dialog}-{duration,ease}`. A kind without its own ease uses `--sigport-ease`.
+
+```css
+sigport-signin { --sigport-duration: 500ms; --sigport-swap-duration: 120ms; --sigport-slide-ease: cubic-bezier(0.3, 0, 0, 1); }
+```
+
+**Your own animation.** Set `animations` to replace a kind with a function, or to turn one off with `false`. A function gets the element to animate and what it needs: for `resize`, the height before and after; for `slide`, the two panes and the track's start and end transforms; and the token timing. When it is called, the panel is already in its end state (for a slide, the track has moved and the pane that leaves is out of view), so the function only animates *from* somewhere. Return the `Animation` (or a promise). The panel waits for it before it hides the pane that left and moves focus.
+
+```js
+panel.animations = {
+  // No slide: the arriving pane fades in where it is.
+  slide: ({ panes, duration }) => panes.to.animate([{ opacity: 0 }, { opacity: 1 }], { duration }),
+  swap: false, // swap the content without a fade
+};
+```
+
+`builtInAnimations` from `@sigport/elements` holds the defaults, so you can add to them instead:
+
+```js
+import { builtInAnimations } from '@sigport/elements';
+
+panel.animations = {
+  // The slide, with the arriving pane fading in as it comes.
+  slide: (context) => [builtInAnimations.slide(context), context.panes.to.animate([{ opacity: 0 }, { opacity: 1 }], { duration: context.duration })],
+};
+```
+
+The kinds are `slide`, `resize` (with `cause: 'slide'` or `'content'`), `swap` and `dialog`.
+
+Without JavaScript access to the element, use the `sigport-transition` event instead. It fires before each animation, bubbles out of the shadow root, and carries the same details. `preventDefault()` skips the built-in animation, and `event.detail.waitUntil(promise)` makes the panel wait for yours:
+
+```js
+document.addEventListener('sigport-transition', (event) => {
+  if (event.detail.kind !== 'slide') return;
+  event.preventDefault();
+  event.detail.waitUntil(myAnimation(event.detail.panes).finished);
+});
+```
+
+The parts `viewport` (the box whose height animates), `track` (the strip that slides) and `pane` (each pane, also `pane-list` and `pane-detail`) are there for CSS you add around these.
 
 ## Light and dark
 
@@ -676,8 +733,9 @@ sigport-button {
 
 - `bare` drops the card's background, border and radius, so the panel sits inside your modal.
 - `hide-footer` removes "Secured by sigport".
-- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
+- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
 - `compact` gives a shorter layout for tight spaces: a smaller code, copy beside the relay, and field labels read only by screen readers.
+- `motion="none"` turns the animations off; `--sigport-duration` retimes them. See [Motion](#motion).
 
 ## Matching an existing screen
 
@@ -686,7 +744,18 @@ To make the panel look like a sign-in screen you already have, without subclassi
 - `hide-chevrons` draws no chevron on rows that open another view.
 - `sides="disabled"` keeps the square on the right of a row only on rows that can't be used, such as a missing extension's link to NIP-07. `sides="none"` drops them all. The default, `all`, also gives usable rows an info or apps square.
 - `hide-apps="extension"` hides only that adapter's apps (a comma-separated list of ids; bare `hide-apps` hides them all). With the extension's apps hidden, a missing extension is a disabled "None found" row with an info square, rather than a row that opens the extension list.
-- `paste-first`, with `manual-pairing`, puts the remote signer's paste field first, then "or pair from the signer" and the button that shows the code.
+- `paste-first`, with `manual-pairing`, puts the remote signer's paste field first. Until the code is asked for, the view draws only the field and its buttons, one of them "Or pair from the signer" (`::part(pair)`); pressing it draws the code under the field. `manual-pairing` holds back the code with any session, including one you pass in.
+- `keep-header` keeps the list's label, title and lede on every adapter's screen, and shows the screen's own title as a smaller heading under them (`::part(view-title)`; its lede is `view-lede`). Without it, the screen's title and lede take the header's place.
+- `back="actions"` puts Back at the end of a screen's buttons, as a quiet button (`::part(back)`), rather than above the title (`back="top"`, the default). A screen with no buttons of its own gets a row for it.
+- `view-note="before"` draws a view's note, such as the create view's explanation, before its buttons rather than after them. It is `::part(view-note)`.
+- The `views` property puts your words in place of an adapter's own, by adapter id: the view's `title`, `lede` and `note`, each field's `label` and `placeholder`, each action's words, and the `pairing` button's. An empty `title` or `lede` draws nothing.
+
+  ```js
+  panel.views = {
+    remote: { title: 'Connect a remote signer', lede: '', fields: { code: { placeholder: 'paste the code your signer shows' } } },
+    readonly: { fields: { person: { placeholder: 'Paste any form of it' } } },
+  };
+  ```
 - Each method's tile is its own part, `tile-<id>`, so it can be colored on its own:
 
   ```css
@@ -711,7 +780,7 @@ sigport-signin::part(title) { font-family: 'Fraunces', serif; }
 sigport-signin::part(row) { min-height: 56px; }
 ```
 
-The parts are `card`, `header`, `title`, `lede`, `list`, `item`, `row`, `tile`, `side`, `button`, `field`, `input`, `qr` and `error`. Each adapter's tile is also `tile-<id>`, such as `tile-extension`.
+The parts are `card`, `header`, `title`, `lede`, `list`, `item`, `row`, `name` and `note` (a row's two lines of words), `tile`, `side`, `toggle` (the "Other sign-in options" button), `back`, `view-title`, `view-lede` and `view-note` (an adapter's screen's own title, lede and note), `button`, `pair` (the "Or pair from the signer" button), `more` (a `Show more` button), `field` (a label and its input), `label` (a field's label), `input`, `qr`, `qr-code` (the code itself, a link on phones), `relay` (the relay line under it), `relays` and `suggestions` (the relays editor and its suggestions), and `error`. The moving parts are `viewport`, `track`, `pane`, `pane-list` and `pane-detail`: see [Motion](#motion). Each adapter's tile is also `tile-<id>`, such as `tile-extension`.
 
 `::part()` can't be combined with classes, so a row's emphasis, adapter and state are parts too:
 
@@ -1299,7 +1368,7 @@ Nothing touches the page until `detect()` runs, so a session is safe to create d
 | `subscribe(listener)` | Calls `listener(state)` on every change; returns the unsubscribe |
 | `detect()` | Reads the page once and plans the list; later calls return the first result |
 | `recheck()` | Reads the page again |
-| `choose(id)` | What a row does: one-click sign-in, or open the view or catalog |
+| `choose(id, options?)` | What a row does: one-click sign-in, or open the view or catalog. `{ autoPairing: false }` opens a view without starting its pairing code |
 | `openCatalog(id)` | Opens an adapter's list of apps |
 | `back()` | Back to the list, stopping pairing. From the relays screen, back to its view, still pairing |
 | `run(actionId, values)` | Runs an action of the open view |
@@ -1396,7 +1465,7 @@ The ranking, as a pure function.
 
 `@sigport/elements/define` registers `<sigport-signin>` and `<sigport-button>` with every built-in adapter.
 
-Attributes: `app-name`, `include`, `exclude`, `snap-id`, `relays`, `namespace`, `theme`, `bare`, `hide-footer`, `hide-apps` (bare for all, or adapter ids), `hide-chevrons`, `sides` (`all`, `disabled` or `none`), `paste-first`, `apps-limit` (a number, `auto` or `none`), `apps-more`, `manual-pairing`, `compact`, `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys`, `monitor-max-age`. Properties: `sigport`, `strings`. Events: `sigport-signin` (`detail.account`), `sigport-signout`. Slots: `account-<pubkey>`, an account's name. Parts: as in [Theming](../guide/customize#parts), plus `tile-<id>` per adapter and `row-<emphasis>`, `row-<id>`, `row-disabled`, `row-dashed`, `row-app`, `row-pairing` on rows.
+Attributes: `app-name`, `include`, `exclude`, `snap-id`, `relays`, `namespace`, `theme`, `bare`, `hide-footer`, `hide-apps` (bare for all, or adapter ids), `hide-chevrons`, `sides` (`all`, `disabled` or `none`), `paste-first`, `apps-limit` (a number, `auto` or `none`), `apps-more`, `manual-pairing`, `keep-header`, `back` (`top` or `actions`), `view-note` (`after` or `before`), `compact`, `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys`, `monitor-max-age`, `motion` (`auto`, `none` or `full`). Properties: `sigport`, `strings`, `animations`, `views` (an adapter's view words, by adapter id; see [Matching an existing screen](../guide/customize#matching-an-existing-screen)). Events: `sigport-signin` (`detail.account`), `sigport-signout`, `sigport-transition` (cancelable, before each animation). See [Motion](../guide/customize#motion). Slots: `account-<pubkey>`, an account's name. Parts: as in [Theming](../guide/customize#parts), plus `tile-<id>` per adapter and `row-<emphasis>`, `row-<id>`, `row-disabled`, `row-dashed`, `row-app`, `row-pairing` on rows.
 
 
 ---

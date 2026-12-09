@@ -1,5 +1,5 @@
 import { createSigport, type Sigport, type SigportOptions, type SigportState } from '@sigport/core';
-import type { Animations, Motion, SignInDetail, SigportSignIn, Strings } from '@sigport/elements';
+import type { Animations, BackPlacement, Motion, NotePlacement, SignInDetail, SigportSignIn, Strings, Views } from '@sigport/elements';
 import type { IAccount } from 'applesauce-accounts';
 import { createContext, createElement, useContext, useEffect, useRef, useState, useSyncExternalStore, type ReactElement, type ReactNode } from 'react';
 
@@ -87,6 +87,14 @@ export interface SignInProps {
   readonly appsMore?: string;
   /** Wait for a click before showing the remote signer's pairing code. */
   readonly manualPairing?: boolean;
+  /** On an adapter's screen, keep the list's header and show the screen's title under it. */
+  readonly keepHeader?: boolean;
+  /** Where an adapter's screen puts Back: `'top'` (the default) or `'actions'`. */
+  readonly back?: BackPlacement;
+  /** Where a view's note goes: `'after'` its buttons (the default) or `'before'` them. */
+  readonly viewNote?: NotePlacement;
+  /** Words for each adapter's view, by adapter id. */
+  readonly views?: Views;
   /** A shorter layout for tight spaces. */
   readonly compact?: boolean;
   /** How long each pairing relay gets to answer, in ms. */
@@ -131,7 +139,8 @@ function useElement(tag: 'sigport-signin' | 'sigport-button', props: SignInProps
     if (sigport) element.sigport = sigport;
     if (props.strings) element.strings = props.strings;
     element.animations = props.animations;
-  }, [sigport, props.strings, props.animations]);
+    element.views = props.views;
+  }, [sigport, props.strings, props.animations, props.views]);
   useEffect(() => {
     const element = ref.current;
     if (!element) return;
@@ -158,6 +167,9 @@ function useElement(tag: 'sigport-signin' | 'sigport-button', props: SignInProps
     ...(props.appsLimit !== undefined ? { 'apps-limit': String(props.appsLimit) } : {}),
     ...(props.appsMore ? { 'apps-more': props.appsMore } : {}),
     ...(props.manualPairing ? { 'manual-pairing': '' } : {}),
+    ...(props.keepHeader ? { 'keep-header': '' } : {}),
+    ...(props.back ? { back: props.back } : {}),
+    ...(props.viewNote ? { 'view-note': props.viewNote } : {}),
     ...(props.compact ? { compact: '' } : {}),
     ...(props.relayTimeout !== undefined ? { 'relay-timeout': String(props.relayTimeout) } : {}),
     ...(props.suggestRelays ? { 'suggest-relays': '' } : {}),

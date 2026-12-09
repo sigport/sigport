@@ -4,6 +4,7 @@ import {
   describeRows,
   type Action,
   type CatalogRow,
+  type ChooseOptions,
   type Row,
   type Sigport,
   type SigportState,
@@ -67,6 +68,49 @@ export function appsHidden(setting: HideApps | undefined, adapterId: string): bo
 /** `sides`: which rows get the square on their right. */
 export type Sides = 'all' | 'disabled' | 'none';
 
+/** `back`: where an adapter's screen puts Back. */
+export type BackPlacement = 'top' | 'actions';
+
+/** `view-note`: where a view's note goes, before its buttons or after them. */
+export type NotePlacement = 'before' | 'after';
+
+/** Words to put in place of one adapter's own, in its view. Empty text draws nothing. */
+export interface ViewWords {
+  readonly title?: string;
+  readonly lede?: string;
+  readonly note?: string;
+  /** By field name: its label and placeholder. */
+  readonly fields?: Readonly<Record<string, { readonly label?: string; readonly placeholder?: string }>>;
+  /** By action id: the button's words. */
+  readonly actions?: Readonly<Record<string, string>>;
+  /** The button that starts pairing. */
+  readonly pairing?: string;
+}
+
+/** `views`: words for each adapter's view, by adapter id. */
+export type Views = Readonly<Record<string, ViewWords>>;
+
+/**
+ * An adapter's view with the page's words in place of its own.
+ *
+ * @example
+ * ```ts
+ * withWords(view, { fields: { code: { placeholder: 'paste the code your signer shows' } } });
+ * ```
+ */
+export function withWords(view: View, words: ViewWords | undefined): View {
+  if (!words) return view;
+  return {
+    ...view,
+    ...(words.title !== undefined ? { title: words.title } : {}),
+    ...(words.lede !== undefined ? { lede: words.lede } : {}),
+    ...(words.note !== undefined ? { note: words.note } : {}),
+    ...(view.fields && words.fields ? { fields: view.fields.map((field) => ({ ...field, ...words.fields![field.name] })) } : {}),
+    ...(view.actions && words.actions ? { actions: view.actions.map((action) => (words.actions![action.id] !== undefined ? { ...action, label: words.actions![action.id]! } : action)) } : {}),
+    ...(view.pairing && words.pairing !== undefined ? { pairing: { ...view.pairing, label: words.pairing } } : {}),
+  };
+}
+
 /** Detail of the `sigport-signin` event. */
 export interface SignInDetail {
   readonly account: IAccount;
@@ -83,6 +127,18 @@ export interface SignInDetail {
  * @fires sigport-signout - After a sign-out.
  * @csspart card - The outer card.
  * @csspart row - Every row button. An adapter's row also has `row-<emphasis>` (`row-top`, `row-likely`, `row-quiet`), `row-<id>`, and `row-disabled` or `row-dashed` when they apply. App rows have `row-app`; the start-pairing row, `row-pairing`.
+ * @csspart name - A row's name, and a remembered account's.
+ * @csspart note - A row's note under its name, and a remembered account's.
+ * @csspart toggle - The `Other sign-in options` button.
+ * @csspart header - The label, title and lede at the top of each pane.
+ * @csspart title - The pane's title. Under `keep-header`, an adapter's screen keeps the list's.
+ * @csspart lede - The words under the title.
+ * @csspart view-title - An adapter's screen's own title: the title, or the heading under the kept header.
+ * @csspart view-lede - An adapter's screen's own lede.
+ * @csspart view-note - The note an adapter's view gives, such as the create view's explanation.
+ * @csspart back - The Back button, above the title or among the actions (`back="actions"`).
+ * @csspart pair - The `Or pair from the signer` button, under `manual-pairing paste-first`.
+ * @csspart label - A field's label; `field` is the label and its input together.
  * @csspart tile - Every row's icon tile. An adapter's row also has `tile-<id>`, such as `tile-extension`.
  * @csspart side - The square on the right of a row.
  * @csspart viewport - The box whose height follows the pane in view; it animates between heights.
@@ -118,6 +174,10 @@ export class SigportSignIn extends LitElement {
     appsLimit: { attribute: 'apps-limit', converter: appsLimitConverter },
     appsMore: { attribute: 'apps-more' },
     manualPairing: { type: Boolean, attribute: 'manual-pairing' },
+    keepHeader: { type: Boolean, attribute: 'keep-header' },
+    back: {},
+    viewNote: { attribute: 'view-note' },
+    views: { attribute: false },
     relayTimeout: { type: Number, attribute: 'relay-timeout' },
     suggestRelays: { type: Boolean, attribute: 'suggest-relays' },
     relayMonitors: { attribute: 'relay-monitors' },
@@ -134,6 +194,7 @@ export class SigportSignIn extends LitElement {
     opening: { state: true },
     fitted: { state: true },
     switching: { state: true },
+    pairPressed: { state: true },
   };
 
   /**
@@ -177,8 +238,19 @@ export class SigportSignIn extends LitElement {
   declare appsLimit: AppsLimit | undefined;
   /** The words on the `Show more` button. `{count}` is the number hidden. */
   declare appsMore: string | undefined;
-  /** Wait for a click before showing the remote signer's pairing code. */
+  /**
+   * Wait for a click before showing the remote signer's pairing code, with any session.
+   * With `paste-first`, the view shows only the paste field and its buttons, one of them `Or pair from the signer`, until that is pressed.
+   */
   declare manualPairing: boolean;
+  /** On an adapter's screen, keep the list's label, title and lede, and show the screen's title under them (`::part(view-title)`). */
+  declare keepHeader: boolean;
+  /** Where an adapter's screen puts Back: `top` (the default, above the title) or `actions` (a quiet button at the end of its buttons). */
+  declare back: BackPlacement;
+  /** Where a view's note goes: `after` its buttons (the default) or `before` them. */
+  declare viewNote: NotePlacement;
+  /** Words for each adapter's view, by adapter id: its title, lede, note, field labels and placeholders, and button words. */
+  declare views: Views | undefined;
   /** How long each pairing relay gets to answer, in ms. */
   declare relayTimeout: number | undefined;
   /** Suggest relays from relay monitors (NIP-66) when a relay is typed. */
@@ -207,6 +279,8 @@ export class SigportSignIn extends LitElement {
   declare protected settled: boolean;
   declare protected copied: 'idle' | 'done' | 'failed';
   declare protected switching: boolean;
+  /** `Or pair from the signer` was pressed on this screen. */
+  declare protected pairPressed: boolean;
 
   private unsubscribe: (() => void) | undefined;
   private owned: Sigport | undefined;
@@ -249,6 +323,10 @@ export class SigportSignIn extends LitElement {
     this.pasteFirst = false;
     this.suggestRelays = false;
     this.manualPairing = false;
+    this.keepHeader = false;
+    this.back = 'top';
+    this.viewNote = 'after';
+    this.pairPressed = false;
     this.strings = {};
     this.theme = 'auto';
     this.bare = false;
@@ -336,6 +414,7 @@ export class SigportSignIn extends LitElement {
       this.shownScreen = state.screen;
       this.opening = 'idle';
       this.copied = 'idle';
+      this.pairPressed = false;
       const deep = state.screen.name !== 'list';
       if (deep !== (this.preparing ?? this.deep)) this.slide(deep);
       else if (deep && before && before.name !== 'list') {
@@ -551,7 +630,9 @@ export class SigportSignIn extends LitElement {
       this.targetHeight = this.destination()?.offsetHeight || undefined;
       // Move focus into the pane that arrived, for keyboard and screen reader users, without scrolling the page.
       const pane = this.find(deep ? '.pane.detail' : '.pane.list');
-      pane?.querySelector<HTMLElement>(deep ? '.back' : 'h2')?.focus?.({ preventScroll: true });
+      // Back above the title takes focus; with Back among the buttons, the screen's heading does (or Back, when it has no heading).
+      const target = deep ? (this.back === 'actions' ? (pane?.querySelector<HTMLElement>('.view-title') ?? pane?.querySelector<HTMLElement>('[part~="back"]')) : pane?.querySelector<HTMLElement>('.back')) : pane?.querySelector<HTMLElement>('h2');
+      target?.focus?.({ preventScroll: true });
     });
   }
 
@@ -608,7 +689,7 @@ export class SigportSignIn extends LitElement {
               ${remembered.map((account) => {
                 const who = describeAccount(account);
                 return html`<li class="account">
-                  <span class="words"><span class="name"><slot name="account-${account.pubkey}">${who.name}</slot></span><span class="hint">${who.via}</span></span>
+                  <span class="words"><span class="name" part="name"><slot name="account-${account.pubkey}">${who.name}</slot></span><span class="hint" part="note">${who.via}</span></span>
                   <button type="button" class="btn" part="button" ?disabled=${state.busy} @click=${() => sigport.resume(account)}>${t.signInRemembered}</button>
                   <button type="button" class="btn quiet" part="button" aria-label="${t.forget} ${who.name}" @click=${() => sigport.forget(account)}>${t.forget}</button>
                 </li>`;
@@ -622,7 +703,7 @@ export class SigportSignIn extends LitElement {
             ${rows.shown.map((row) => this.renderRow(row, state))}
             ${rows.others.length
               ? html`<li class="toggle" part="item item-toggle">
-                  <button type="button" class="more" aria-expanded=${this.showOthers ? 'true' : 'false'} @click=${() => (this.showOthers = !this.showOthers)}>
+                  <button type="button" class="more" part="toggle" aria-expanded=${this.showOthers ? 'true' : 'false'} @click=${() => (this.showOthers = !this.showOthers)}>
                     ${t.others} (${rows.others.length}) ${icon(this.showOthers ? PATHS.chevronUp : PATHS.chevronDown, 14)}
                   </button>
                 </li>`
@@ -660,10 +741,10 @@ export class SigportSignIn extends LitElement {
         class="row ${row.emphasis} ${row.dashed ? 'dashed' : ''}"
         data-adapter=${row.id}
         ?disabled=${state.busy || !row.enabled}
-        @click=${() => sigport.choose(row.id)}
+        @click=${() => sigport.choose(row.id, this.chooseOptions)}
       >
         ${this.renderTile(row, true)}
-        <span class="words"><span class="name">${row.label}</span><span class="hint">${row.note}</span></span>
+        <span class="words"><span class="name" part="name">${row.label}</span><span class="hint" part="note">${row.note}</span></span>
         ${row.opens && !this.hideChevrons ? html`<span class="chev" aria-hidden="true">${icon(PATHS.chevronRight, 16)}</span>` : nothing}
       </button>
       ${side
@@ -674,49 +755,114 @@ export class SigportSignIn extends LitElement {
     </li>`;
   }
 
+  /** `choose()` options: under `manual-pairing`, a view never starts its pairing code by itself, whoever made the session. */
+  private get chooseOptions(): ChooseOptions | undefined {
+    return this.manualPairing ? { autoPairing: false } : undefined;
+  }
+
+  /** An adapter's view, with the page's words from `views`. */
+  private viewWithWords(adapterId: string): View | undefined {
+    const view = this.sigport?.viewOf(adapterId);
+    return view && withWords(view, this.views?.[adapterId]);
+  }
+
+  /**
+   * The top of an adapter's screen. Under `keep-header`, the list's header stays and the screen's
+   * title is a smaller heading under it; otherwise the screen's title and lede take its place.
+   */
+  private renderViewHeader(title: string, lede: string | undefined): TemplateResult {
+    if (this.keepHeader) {
+      const t = this.t;
+      return html`<header part="header"><p class="label">${t.label}</p><p class="kept-title" part="title">${t.title}</p><p class="lede" part="lede">${t.lede}</p></header>
+        ${title || lede
+          ? html`<div class="view-head">${title ? html`<h2 class="view-title sub" part="view-title" tabindex="-1">${title}</h2>` : nothing}${lede ? html`<p class="lede" part="view-lede">${lede}</p>` : nothing}</div>`
+          : nothing}`;
+    }
+    return html`<header part="header">${title ? html`<h2 class="view-title" part="title view-title" tabindex="-1">${title}</h2>` : nothing}${lede ? html`<p class="lede" part="lede view-lede">${lede}</p>` : nothing}</header>`;
+  }
+
   private renderDetail(state: SigportState): TemplateResult | typeof nothing {
     const screen = state.screen.name === 'list' ? this.lastScreen : state.screen;
     if (!screen || screen.name === 'list') return nothing;
     const sigport = this.sigport!;
     const t = this.t;
-    const back = html`<button type="button" class="back" @click=${() => sigport.back()}>${icon(PATHS.back)} ${t.back}</button>`;
+    const inActions = this.back === 'actions';
+    // Back: above the title, or a quiet button at the end of the screen's buttons. A screen with no buttons of its own gets a row for it.
+    const backButton = (words: string) =>
+      inActions
+        ? html`<button type="button" class="btn quiet back-action" part="back" @click=${() => sigport.back()}>${t.backAction}</button>`
+        : html`<button type="button" class="back" part="back" @click=${() => sigport.back()}>${icon(PATHS.back)} ${words}</button>`;
+    const top = (words: string) => (inActions ? nothing : backButton(words));
+    const backRow = inActions ? html`<div class="actions">${backButton(t.backAction)}</div>` : nothing;
     const error = this.deep && state.error ? html`<p class="error" part="error" role="alert">${state.error}</p>` : nothing;
 
     if (screen.name === 'relays') {
-      const title = sigport.viewOf(screen.adapter)?.title ?? t.back;
-      return html`<button type="button" class="back" @click=${() => sigport.back()}>${icon(PATHS.back)} ${title}</button>
-        <header part="header"><h2 part="title">${t.relaysTitle}</h2><p class="lede" part="lede">${t.relaysLede}</p></header>
-        <sigport-relays .sigport=${sigport} .strings=${this.strings}></sigport-relays>`;
+      const title = this.viewWithWords(screen.adapter)?.title || t.back;
+      return html`${top(title)}
+        ${this.renderViewHeader(t.relaysTitle, t.relaysLede)}
+        <sigport-relays .sigport=${sigport} .strings=${this.strings}></sigport-relays>
+        ${backRow}`;
     }
 
     if (screen.name === 'catalog') {
       const adapter = sigport.adapter(screen.adapter);
       const isExtension = adapter?.kind === 'extension';
-      return html`${back}
-        <header part="header"><h2 part="title">${isExtension ? t.extensionsTitle : `${adapter?.label ?? ''}: ${t.apps}`}</h2><p class="lede" part="lede">${isExtension ? t.extensionsLede : t.appsLede}</p></header>
+      return html`${top(t.back)}
+        ${this.renderViewHeader(isExtension ? t.extensionsTitle : `${adapter?.label ?? ''}: ${t.apps}`, isExtension ? t.extensionsLede : t.appsLede)}
         ${this.renderCatalog(screen.adapter, state)}
         ${error}
-        <div class="recheck"><span>${t.installedRecheck}</span><button type="button" class="btn" part="button" @click=${() => sigport.recheck()}>${icon(PATHS.refresh, 16)} ${t.recheck}</button></div>`;
+        <div class="recheck"><span>${t.installedRecheck}</span><button type="button" class="btn" part="button" @click=${() => sigport.recheck()}>${icon(PATHS.refresh, 16)} ${t.recheck}</button></div>
+        ${backRow}`;
     }
 
     let view: View | undefined;
     if (screen.name === 'unlock') {
       const account = sigport.manager.getAccount(screen.account);
       view = account ? sigport.adapter(screen.adapter)?.unlock?.view?.(account) : undefined;
-    } else view = sigport.viewOf(screen.adapter);
-    if (!view) return back;
+    } else view = this.viewWithWords(screen.adapter);
+    if (!view) return html`${top(t.back)}${backRow}`;
     const adapter = sigport.adapter(screen.adapter);
     const catalog = screen.name === 'view' && adapter?.catalog?.length && !appsHidden(this.hideApps, screen.adapter);
     const form = Boolean(view.fields?.length || view.actions?.length);
-    return html`${back}
-      <header part="header"><h2 part="title">${view.title}</h2>${view.lede ? html`<p class="lede" part="lede">${view.lede}</p>` : nothing}</header>
-      ${this.pasteFirst && view.pairing && form
-        ? html`${this.renderForm(view, state)}<div class="or">${t.orPair}</div>${this.renderPairing(view, state)}`
-        : html`${view.pairing ? this.renderPairing(view, state) : nothing}
-            ${view.pairing && form ? html`<div class="or">${t.orPaste}</div>` : nothing}
-            ${form ? this.renderForm(view, state) : nothing}`}
-      ${view.note ? html`<p class="note">${view.note}</p>` : nothing}
+    const note = view.note ? html`<p class="note view-note" part="view-note">${view.note}</p>` : nothing;
+    const noteBefore = this.viewNote === 'before';
+    // Under `manual-pairing paste-first`, the pairing code waits behind a button among the form's, with nothing drawn for it until it is pressed.
+    const manual = this.manualPairing || view.pairing?.auto === false;
+    const pairLater = Boolean(view.pairing && form && this.pasteFirst && manual && !this.pairPressed && !state.pairing);
+    const pairButton = pairLater
+      ? html`<button
+          type="button"
+          class="btn"
+          part="button pair"
+          ?disabled=${state.busy}
+          @click=${() => {
+            this.pairPressed = true;
+            void sigport.startPairing();
+          }}
+        >
+          ${t.pairInstead}
+        </button>`
+      : nothing;
+    const formExtras = {
+      before: noteBefore && note !== nothing ? note : undefined,
+      after: [...(pairButton !== nothing ? [pairButton] : []), ...(inActions ? [backButton(t.backAction)] : [])],
+    };
+    const formTemplate = form ? this.renderForm(view, state, formExtras) : nothing;
+    let body: TemplateResult;
+    if (pairLater) body = formTemplate as TemplateResult;
+    else if (this.pasteFirst && view.pairing && form) body = html`${formTemplate}<div class="or">${t.orPair}</div>${this.renderPairing(view, state)}`;
+    else
+      body = html`${view.pairing ? this.renderPairing(view, state) : nothing}
+        ${view.pairing && form ? html`<div class="or">${t.orPaste}</div>` : nothing}
+        ${formTemplate}`;
+    // With no form to carry them, the note and Back sit where they would have.
+    return html`${top(t.back)}
+      ${this.renderViewHeader(view.title, view.lede)}
+      ${!form && noteBefore ? note : nothing}
+      ${body}
+      ${noteBefore ? nothing : note}
       ${error}
+      ${form ? nothing : backRow}
       ${catalog ? html`<p class="label" id="signer-apps" style="margin-top:4px">${t.appsTitle}</p>${this.renderCatalog(screen.adapter, state)}` : nothing}`;
   }
 
@@ -755,7 +901,7 @@ export class SigportSignIn extends LitElement {
       return html`<ul><li>
           <button type="button" part="row row-top row-pairing" class="row top" ?disabled=${state.busy} @click=${() => sigport.startPairing()}>
             <span class="tile" part="tile" aria-hidden="true">${icon(PATHS.qr)}</span>
-            <span class="words"><span class="name">${state.error ? t.tryAgain : view.pairing!.label}</span><span class="hint">${state.error ? t.tryAgainNote : t.pairingNote}</span></span>
+            <span class="words"><span class="name" part="name">${state.error ? t.tryAgain : view.pairing!.label}</span><span class="hint" part="note">${state.error ? t.tryAgainNote : t.pairingNote}</span></span>
             ${this.hideChevrons ? nothing : html`<span class="chev" aria-hidden="true">${icon(PATHS.chevronRight, 16)}</span>`}
           </button>
         </li></ul>
@@ -806,7 +952,12 @@ export class SigportSignIn extends LitElement {
     </figure>`;
   }
 
-  private renderForm(view: View, state: SigportState): TemplateResult {
+  /**
+   * An adapter's fields and buttons. `extras.before` goes before the last row of buttons (a note under
+   * `view-note="before"`), `extras.after` at the end of it (Back under `back="actions"`, the pairing button).
+   */
+  private renderForm(view: View, state: SigportState, extras: { readonly before?: TemplateResult | undefined; readonly after?: readonly TemplateResult[] } = {}): TemplateResult {
+    const after = extras.after ?? [];
     const sigport = this.sigport!;
     const fields = view.fields ?? [];
     const actions = view.actions ?? [];
@@ -833,6 +984,7 @@ export class SigportSignIn extends LitElement {
     }
     const leftover = fields.filter((field) => !drawn.has(field.name));
     if (leftover.length) groups.unshift({ fields: leftover, actions: [] });
+    const last = groups.findLastIndex((group) => group.actions.length);
     return html`<form
       @submit=${(event: SubmitEvent) => {
         event.preventDefault();
@@ -841,10 +993,10 @@ export class SigportSignIn extends LitElement {
       @input=${() => this.requestUpdate()}
     >
       ${groups.map(
-        (group) => html`<div class="group ${group.fields.length === 1 && group.actions.length === 1 ? 'single' : ''}">
+        (group, index) => html`<div class="group ${group.fields.length === 1 && group.actions.length === 1 && (index !== last || !(after.length || extras.before)) ? 'single' : ''}">
           ${group.fields.map(
             (field) => html`<label class="field" part="field"
-              ><span class="field-label">${field.label}</span><input
+              ><span class="field-label" part="label">${field.label}</span><input
                 part="input"
                 class=${field.mono ? 'mono' : ''}
                 name=${field.name}
@@ -855,6 +1007,7 @@ export class SigportSignIn extends LitElement {
                 spellcheck="false"
             /></label>`,
           )}
+          ${index === last ? (extras.before ?? nothing) : nothing}
           ${group.actions.length
             ? html`<div class="actions">
                 ${group.actions.map(
@@ -871,10 +1024,12 @@ export class SigportSignIn extends LitElement {
                     ${action.label}
                   </button>`,
                 )}
+                ${index === last ? after : nothing}
               </div>`
             : nothing}
         </div>`,
       )}
+      ${last === -1 ? html`${extras.before ?? nothing}${after.length ? html`<div class="actions">${after}</div>` : nothing}` : nothing}
     </form>`;
   }
 
@@ -902,15 +1057,15 @@ export class SigportSignIn extends LitElement {
         const tile = this.renderTile({ id: app.id, logo: app.logo, label: app.name });
         if (app.installed) {
           return html`<li>
-            <button type="button" part="row row-top row-app${usable ? '' : ' row-disabled'}" class="row top" ?disabled=${state.busy || !usable} @click=${() => sigport.choose(adapterId)}>
-              ${tile}<span class="words"><span class="name">${app.name}<span class="badge">${this.t.ready}</span></span><span class="hint">${app.platforms}</span></span>
+            <button type="button" part="row row-top row-app${usable ? '' : ' row-disabled'}" class="row top" ?disabled=${state.busy || !usable} @click=${() => sigport.choose(adapterId, this.chooseOptions)}>
+              ${tile}<span class="words"><span class="name" part="name">${app.name}<span class="badge">${this.t.ready}</span></span><span class="hint" part="note">${app.platforms}</span></span>
             </button>
           </li>`;
         }
         const label = `${app.link === 'download' ? 'Get' : 'Open'} ${app.name}`;
         return html`<li>
           <a part="row row-quiet row-app" class="row quiet" href=${app.href} target="_blank" rel="noopener noreferrer">
-            ${tile}<span class="words"><span class="name">${app.name}</span><span class="hint">${app.platforms}</span></span>
+            ${tile}<span class="words"><span class="name" part="name">${app.name}</span><span class="hint" part="note">${app.platforms}</span></span>
           </a>
           <a class="side" part="side" href=${app.href} target="_blank" rel="noopener noreferrer" aria-label=${label} title=${label}>${icon(app.link === 'download' ? PATHS.download : PATHS.open)}</a>
         </li>`;

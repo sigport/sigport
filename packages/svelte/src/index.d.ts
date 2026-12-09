@@ -1,6 +1,6 @@
 import type { Sigport, SigportState } from '@sigport/core';
 import type { IAccount } from 'applesauce-accounts';
-import type { Animations, Motion } from '@sigport/elements';
+import type { Animations, BackPlacement, Motion, NotePlacement, Views } from '@sigport/elements';
 import type { Component } from 'svelte';
 
 export interface Readable<T> {
@@ -24,6 +24,14 @@ export interface SignInProps {
   appsLimit?: number | 'auto' | 'none';
   appsMore?: string;
   manualPairing?: boolean;
+  /** On an adapter's screen, keep the list's header and show the screen's title under it. */
+  keepHeader?: boolean;
+  /** Where an adapter's screen puts Back: `'top'` (the default) or `'actions'`. */
+  back?: BackPlacement;
+  /** Where a view's note goes: `'after'` its buttons (the default) or `'before'` them. */
+  viewNote?: NotePlacement;
+  /** Words for each adapter's view, by adapter id. */
+  views?: Views;
   /** A shorter layout for tight spaces. */
   compact?: boolean;
   /** How long each pairing relay gets to answer, in ms. */

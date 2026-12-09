@@ -56,6 +56,19 @@ describe('pairing', () => {
     expect(session.getState().pairing?.uri).toBe('nostrconnect://1');
   });
 
+  it('choose(id, { autoPairing: false }) waits for startPairing(), whatever the adapter says', async () => {
+    const { adapter, log } = pairs();
+    const session = createSigport({ adapters: [adapter], storage: null, scope: {} as PageScope });
+    await session.choose('pairs', { autoPairing: false });
+    await tick();
+    expect(session.getState().screen).toEqual({ name: 'view', adapter: 'pairs' });
+    expect(session.getState().pairing).toBeNull();
+    expect(log.starts).toBe(0);
+    void session.startPairing();
+    await tick();
+    expect(session.getState().pairing?.uri).toBe('nostrconnect://1');
+  });
+
   it('signing in with a pasted code stops the pairing wait', async () => {
     const { adapter, log } = pairs();
     const session = createSigport({ adapters: [adapter], storage: null, scope: {} as PageScope });

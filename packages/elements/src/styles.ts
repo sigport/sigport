@@ -9,7 +9,8 @@ import { css } from 'lit';
  * ```
  *
  * Inner parts are exposed with `part` for anything the properties do not reach:
- * `card`, `header`, `title`, `lede`, `row`, `tile`, `side`, `button`, `field`, `input`, `qr`, `error`.
+ * `card`, `header`, `title`, `lede`, `view-title`, `view-lede`, `view-note`, `row`, `name`, `note`, `tile`, `side`,
+ * `toggle`, `back`, `button`, `pair`, `field`, `label`, `input`, `qr`, `error`.
  * Each adapter's tile is also `tile-<id>` (`::part(tile-extension)`, `::part(tile-remote)`, …), and its row
  * `row-<emphasis>`, `row-<id>`, `row-disabled`, `row-dashed` (`::part(row-top)`, `::part(row-passkey)`, …).
  */
@@ -105,6 +106,10 @@ export const styles = css`
   header { display: flex; flex-direction: column; gap: 8px; }
   .label { margin: 0; font-family: var(--sigport-mono); font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--sigport-muted); }
   h2 { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+  /* Under keep-header: the list's title stays on an adapter's screen, and the screen's own title is a smaller heading. */
+  .kept-title { margin: 0; font-size: 24px; line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; }
+  h2.sub { font-size: 15px; line-height: 1.4; letter-spacing: 0; }
+  .view-head { display: flex; flex-direction: column; gap: 4px; margin-bottom: -8px; }
   .lede, .note { margin: 0; font-size: 14px; line-height: 1.5; color: var(--sigport-muted); }
   .lede { font-size: var(--sigport-lede-size, 14px); }
   .note { font-size: 13px; }
@@ -243,6 +248,7 @@ export const styles = css`
   .btn.primary { color: var(--sigport-accent-ink); background: var(--sigport-accent); border-color: var(--sigport-accent); }
   .btn:disabled { opacity: 0.55; cursor: not-allowed; }
   .btn.quiet { border-color: transparent; background: none; color: var(--sigport-muted); }
+  .btn.back-action:hover { color: var(--sigport-ink); }
 
   .or { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--sigport-muted); }
   .or::before, .or::after { content: ''; flex: 1; height: 1px; background: var(--sigport-line); }
