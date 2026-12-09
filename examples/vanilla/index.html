@@ -18,7 +18,10 @@
     </script>
   </head>
   <body>
-    <sigport-signin app-name="sigport example"></sigport-signin>
+    <sigport-signin
+      app-name="sigport example"
+      relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
+    ></sigport-signin>
     <p id="who"></p>
   </body>
 </html>

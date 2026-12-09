@@ -22,6 +22,7 @@ function onSignIn(event: Event) {
       v-if="ready"
       app-name="sigport docs"
       namespace="sigport-docs"
+      relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
       :exclude="props.exclude"
       :include="props.include"
       @sigport-signin="onSignIn"
