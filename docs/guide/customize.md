@@ -91,7 +91,9 @@ The parts `viewport` (the box whose height animates), `track` (the strip that sl
 
 - `bare` drops the card's background, border and radius, so the panel sits inside your modal.
 - `hide-footer` removes "Secured by sigport".
-- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
+- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session.
+- `relays` replaces the [default pairing relays](./apps#pairing-relays) with a comma-separated list. `relay-timeout` sets how long to wait for each one.
+- `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` control [relay suggestions](./apps#relay-suggestions-nip-66).
 - `compact` gives a shorter layout for tight spaces: a smaller code, copy beside the relay, and field labels read only by screen readers.
 - `motion="none"` turns the animations off; `--sigport-duration` retimes them. See [Motion](#motion).
 

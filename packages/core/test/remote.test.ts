@@ -3,7 +3,7 @@ import { NEVER } from 'rxjs';
 import { bytesToHex } from '@noble/hashes/utils.js';
 import { NostrConnectAccount, ReadonlyAccount } from 'applesauce-accounts/accounts';
 import { NostrConnectSigner, PrivateKeySigner } from 'applesauce-signers';
-import { exportSession, isRemoteAccount, remote, type RemoteOptions } from '../src/adapters/remote/index.js';
+import { DEFAULT_PAIRING_RELAYS, exportSession, isRemoteAccount, remote, type RemoteOptions } from '../src/adapters/remote/index.js';
 import type { AppInfo, View } from '../src/types.js';
 
 const app: AppInfo = { name: 'Test app' };
@@ -17,9 +17,9 @@ function viewOf(options: RemoteOptions): View {
   return (adapter.view as (app: AppInfo) => View)(app);
 }
 
-async function pairingURI(options: RemoteOptions): Promise<URL> {
+async function pairingURI(options: RemoteOptions, relay?: string): Promise<URL> {
   const controller = new AbortController();
-  const { uri } = await viewOf(options).pairing!.start({ signal: controller.signal, relay: 'wss://relay.example' } as never);
+  const { uri } = await viewOf(options).pairing!.start({ signal: controller.signal, relay } as never);
   controller.abort();
   return new URL(uri);
 }
@@ -35,6 +35,28 @@ async function pasted(options: RemoteOptions) {
 }
 
 afterEach(() => vi.restoreAllMocks());
+
+describe('remote pairing relays', () => {
+  it('uses the default relays in order when no relay has been selected', async () => {
+    expect(DEFAULT_PAIRING_RELAYS).toEqual([
+      'wss://relay.ditto.pub',
+      'wss://bucket.coracle.social',
+      'wss://relay.nip46.com',
+      'wss://ephemeral.snowflare.cc',
+      'wss://relay.t6x.host',
+      'wss://signer.br-ln.com',
+    ]);
+    expect(viewOf({}).pairing!.relays).toEqual(DEFAULT_PAIRING_RELAYS);
+    expect((await pairingURI({})).searchParams.getAll('relay')).toEqual(DEFAULT_PAIRING_RELAYS);
+  });
+
+  it('replaces the defaults with app relays and names only the selected relay after probing', async () => {
+    const relays = ['wss://a.example', 'wss://b.example'];
+    expect(viewOf({ relays }).pairing!.relays).toEqual(relays);
+    expect((await pairingURI({ relays })).searchParams.getAll('relay')).toEqual(relays);
+    expect((await pairingURI({ relays }, 'wss://b.example')).searchParams.getAll('relay')).toEqual(['wss://b.example']);
+  });
+});
 
 describe('remote permissions', () => {
   it('asks for none by default', async () => {

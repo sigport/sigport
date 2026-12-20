@@ -102,34 +102,30 @@ While relays are checked and the code is made, `state.pairing` is `{ uri: null, 
 
 ## Pairing relays
 
-The code tells the signer which relay to answer on. sigport tries the relays in order and shows the code only once one answers, so nobody scans a code no signer can reach:
+The pairing code tells the signer which relay to answer on. By default, `remote()` and the web components use `DEFAULT_PAIRING_RELAYS` from `@sigport/core/adapters/remote`. sigport tries these relays in order and puts the first one that answers in the code.
 
-```ts
-all({
-  remote: {
-    relays: [
-      'wss://relay.ditto.pub',
-      'wss://bucket.coracle.social',
-      'wss://relay.nip46.com',
-      'wss://ephemeral.snowflare.cc',
-      'wss://relay.t6x.host',
-    ],
-  },
-});
-```
-
-```html
-<sigport-signin
-  relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
-  relay-timeout="3000"
-></sigport-signin>
-```
+1. `wss://relay.ditto.pub`
+2. `wss://bucket.coracle.social`
+3. `wss://relay.nip46.com`
+4. `wss://ephemeral.snowflare.cc`
+5. `wss://relay.t6x.host`
+6. `wss://signer.br-ln.com`
 
 - A relay that does not answer within `relay-timeout` (4000 ms by default) is skipped.
 - If none answers, no code is shown. The panel says so, with `Try again` and `Change relays`.
 - If the relay drops while the code is shown and stays down for `dropAfterMs` (5000 ms), a new code is made on the next relay. That happens once through the list, never back to a relay that already failed.
 
-Under the code, `via relay.ditto.pub · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`, and `Reset` goes back to yours. With `storage: null`, nothing is remembered.
+Under the code, `via relay.ditto.pub · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`. `Reset` restores the app's list or, if the app left it unset, the defaults above. With `storage: null`, nothing is remembered.
+
+To replace the defaults for your app, set the `relays` option or attribute. These examples limit pairing to two relays.
+
+```ts
+all({ remote: { relays: ['wss://relay.nip46.com', 'wss://signer.br-ln.com'] } });
+```
+
+```html
+<sigport-signin relays="wss://relay.nip46.com,wss://signer.br-ln.com" relay-timeout="3000"></sigport-signin>
+```
 
 An adapter of your own gets the same by listing `relays` in its `pairing`. Its `start` is then called with the `relay` that answered, and may return `lost`, a promise that resolves if that relay goes away.
 
