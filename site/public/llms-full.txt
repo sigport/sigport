@@ -184,22 +184,14 @@ Options go to the adapter's factory, or to `all()` under the adapter's id:
 ```ts
 all({
   metamask: { snapId: 'npm:@sigport/snap' },
-  remote: {
-    relays: [
-      'wss://relay.ditto.pub',
-      'wss://bucket.coracle.social',
-      'wss://relay.nip46.com',
-      'wss://ephemeral.snowflare.cc',
-      'wss://relay.t6x.host',
-    ],
-  },
+  remote: { dropAfterMs: 3000 },
   passkey: { rpName: 'My app' },
   local: { minPassword: 16 },
   guest: { label: 'Try the demo' },
 });
 ```
 
-Every option is listed on [Built-in adapters](../adapters/).
+This keeps the [default pairing relays](./apps#pairing-relays) and moves to the next one if the current relay stays disconnected for three seconds. Every option is listed on [Built-in adapters](../adapters/).
 
 ## How the list is ordered
 
@@ -322,34 +314,30 @@ While relays are checked and the code is made, `state.pairing` is `{ uri: null, 
 
 ## Pairing relays
 
-The code tells the signer which relay to answer on. sigport tries the relays in order and shows the code only once one answers, so nobody scans a code no signer can reach:
+The pairing code tells the signer which relay to answer on. By default, `remote()` and the web components use `DEFAULT_PAIRING_RELAYS` from `@sigport/core/adapters/remote`. sigport tries these relays in order and puts the first one that answers in the code.
 
-```ts
-all({
-  remote: {
-    relays: [
-      'wss://relay.ditto.pub',
-      'wss://bucket.coracle.social',
-      'wss://relay.nip46.com',
-      'wss://ephemeral.snowflare.cc',
-      'wss://relay.t6x.host',
-    ],
-  },
-});
-```
-
-```html
-<sigport-signin
-  relays="wss://relay.ditto.pub,wss://bucket.coracle.social,wss://relay.nip46.com,wss://ephemeral.snowflare.cc,wss://relay.t6x.host"
-  relay-timeout="3000"
-></sigport-signin>
-```
+1. `wss://relay.ditto.pub`
+2. `wss://bucket.coracle.social`
+3. `wss://relay.nip46.com`
+4. `wss://ephemeral.snowflare.cc`
+5. `wss://relay.t6x.host`
+6. `wss://signer.br-ln.com`
 
 - A relay that does not answer within `relay-timeout` (4000 ms by default) is skipped.
 - If none answers, no code is shown. The panel says so, with `Try again` and `Change relays`.
 - If the relay drops while the code is shown and stays down for `dropAfterMs` (5000 ms), a new code is made on the next relay. That happens once through the list, never back to a relay that already failed.
 
-Under the code, `via relay.ditto.pub · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`, and `Reset` goes back to yours. With `storage: null`, nothing is remembered.
+Under the code, `via relay.ditto.pub · Change` opens the relays screen. There, people reorder relays (with the arrow buttons, or by dragging), remove them, and add their own. A relay is checked before it is added, and `Use these relays` makes a new code. Their list is remembered per adapter at `<namespace>:pairing-relays:v1:<id>`. `Reset` restores the app's list or, if the app left it unset, the defaults above. With `storage: null`, nothing is remembered.
+
+To replace the defaults for your app, set the `relays` option or attribute. These examples limit pairing to two relays.
+
+```ts
+all({ remote: { relays: ['wss://relay.nip46.com', 'wss://signer.br-ln.com'] } });
+```
+
+```html
+<sigport-signin relays="wss://relay.nip46.com,wss://signer.br-ln.com" relay-timeout="3000"></sigport-signin>
+```
 
 An adapter of your own gets the same by listing `relays` in its `pairing`. Its `start` is then called with the `relay` that answered, and may return `lost`, a promise that resolves if that relay goes away.
 
@@ -733,7 +721,9 @@ The parts `viewport` (the box whose height animates), `track` (the strip that sl
 
 - `bare` drops the card's background, border and radius, so the panel sits inside your modal.
 - `hide-footer` removes "Secured by sigport".
-- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session. `relay-timeout`, `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` set up the pairing relays. See [Apps and pairing](./apps).
+- `hide-apps`, `apps-limit` and `apps-more` control the extension and signer app lists, and `manual-pairing` waits for a click before showing the QR code, with any session.
+- `relays` replaces the [default pairing relays](./apps#pairing-relays) with a comma-separated list. `relay-timeout` sets how long to wait for each one.
+- `suggest-relays`, `relay-monitors`, `monitor-pubkeys` and `monitor-max-age` control [relay suggestions](./apps#relay-suggestions-nip-66).
 - `compact` gives a shorter layout for tight spaces: a smaller code, copy beside the relay, and field labels read only by screen readers.
 - `motion="none"` turns the animations off; `--sigport-duration` retimes them. See [Motion](#motion).
 

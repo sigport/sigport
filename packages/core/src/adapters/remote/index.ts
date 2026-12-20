@@ -7,8 +7,15 @@ import { signers } from '@sigport/apps';
 import { catalogFrom, type AppsOptions } from '../_shared/apps.js';
 import { ICONS } from '../_shared/icons.js';
 
-/** The relays a pairing code asks the signer to answer on, unless told otherwise. */
-export const DEFAULT_PAIRING_RELAYS: readonly string[] = ['wss://relay.nsec.app', 'wss://relay.damus.io', 'wss://nos.lol'];
+/** Relays tried in order for NIP-46 pairing unless the app or person supplies their own. */
+export const DEFAULT_PAIRING_RELAYS: readonly string[] = [
+  'wss://relay.ditto.pub',
+  'wss://bucket.coracle.social',
+  'wss://relay.nip46.com',
+  'wss://ephemeral.snowflare.cc',
+  'wss://relay.t6x.host',
+  'wss://signer.br-ln.com',
+];
 
 /**
  * Resolves when `url` has been disconnected for `afterMs` in a row, so a brief
@@ -69,12 +76,13 @@ export interface RemoteOptions extends AppsOptions {
  *
  * @example
  * ```ts
- * createSigport({ adapters: [remote({ relays: ['wss://relay.nsec.app'] })] });
+ * createSigport({ adapters: [remote()] });
  * ```
  */
 export const remote = (options: RemoteOptions = {}) => {
   const scheme = options.scheme ?? 'bunker';
   const permissions = requestedPermissions(options);
+  const pairingRelays = options.relays ?? DEFAULT_PAIRING_RELAYS;
   return defineAdapter({
     id: 'remote',
     kind: 'remote',
@@ -114,10 +122,10 @@ export const remote = (options: RemoteOptions = {}) => {
       pairing: {
         label: 'Show a pairing code',
         auto: options.autoPairing ?? true,
-        relays: options.relays ?? DEFAULT_PAIRING_RELAYS,
+        relays: pairingRelays,
         start: async ({ signal, relay }) => {
           // sigport checked the relays and passes the one that answered.
-          const relays = relay ? [relay] : [...(options.relays ?? DEFAULT_PAIRING_RELAYS)];
+          const relays = relay ? [relay] : [...pairingRelays];
           const signer = new NostrConnectSigner({ relays, ...(options.pool ? { pool: options.pool } : {}) });
           const uri = signer.getNostrConnectURI({
             name: app.name,

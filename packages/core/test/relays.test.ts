@@ -265,12 +265,12 @@ describe('relay suggestions (NIP-66)', () => {
   it('matches what was typed, host first', () => {
     const list = [
       { url: 'wss://relay.primal.net', monitors: 3, checkedAt: 1 },
-      { url: 'wss://nos.lol', monitors: 3, checkedAt: 1, name: 'primal mirror' },
-      { url: 'wss://relay.damus.io', monitors: 2, checkedAt: 1 },
+      { url: 'wss://mirror.example', monitors: 3, checkedAt: 1, name: 'primal mirror' },
+      { url: 'wss://relay.demo.example', monitors: 2, checkedAt: 1 },
     ];
     expect(matchRelays(list, 'relay.pri').map((entry) => entry.url)).toEqual(['wss://relay.primal.net']);
-    expect(matchRelays(list, 'primal').map((entry) => entry.url)).toEqual(['wss://relay.primal.net', 'wss://nos.lol']);
-    expect(matchRelays(list, 'wss://relay.d').map((entry) => entry.url)).toEqual(['wss://relay.damus.io']);
+    expect(matchRelays(list, 'primal').map((entry) => entry.url)).toEqual(['wss://relay.primal.net', 'wss://mirror.example']);
+    expect(matchRelays(list, 'wss://relay.d').map((entry) => entry.url)).toEqual(['wss://relay.demo.example']);
   });
 
   it('keeps one report per monitor and relay, the newest', () => {

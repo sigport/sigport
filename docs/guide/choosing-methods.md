@@ -81,22 +81,14 @@ Options go to the adapter's factory, or to `all()` under the adapter's id:
 ```ts
 all({
   metamask: { snapId: 'npm:@sigport/snap' },
-  remote: {
-    relays: [
-      'wss://relay.ditto.pub',
-      'wss://bucket.coracle.social',
-      'wss://relay.nip46.com',
-      'wss://ephemeral.snowflare.cc',
-      'wss://relay.t6x.host',
-    ],
-  },
+  remote: { dropAfterMs: 3000 },
   passkey: { rpName: 'My app' },
   local: { minPassword: 16 },
   guest: { label: 'Try the demo' },
 });
 ```
 
-Every option is listed on [Built-in adapters](../adapters/).
+This keeps the [default pairing relays](./apps#pairing-relays) and moves to the next one if the current relay stays disconnected for three seconds. Every option is listed on [Built-in adapters](../adapters/).
 
 ## How the list is ordered
 

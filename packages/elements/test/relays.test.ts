@@ -1,5 +1,5 @@
 import { createSigport, type PageScope } from '@sigport/core';
-import { remote } from '@sigport/core/adapters/remote';
+import { DEFAULT_PAIRING_RELAYS, remote } from '@sigport/core/adapters/remote';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import '../src/define.js';
@@ -40,6 +40,17 @@ async function mount(sigport: ReturnType<typeof session>): Promise<SigportSignIn
 const root = (element: SigportSignIn) => element.shadowRoot!;
 
 describe('remote signer relays in the panel', () => {
+  it.each([
+    { attribute: null, expected: DEFAULT_PAIRING_RELAYS },
+    { attribute: 'wss://a.example, wss://b.example', expected: ['wss://a.example', 'wss://b.example'] },
+  ])('uses the core defaults unless overridden by the relays attribute ($attribute)', async ({ attribute, expected }) => {
+    const element = document.createElement('sigport-signin') as SigportSignIn;
+    if (attribute) element.setAttribute('relays', attribute);
+    document.body.append(element);
+    await element.updateComplete;
+    expect(element.sigport!.pairingRelays('remote')).toEqual(expected);
+  });
+
   it('names the relay that answered under a code that is also a link', async () => {
     const element = await mount(session(['wss://a.example']));
     const link = root(element).querySelector<HTMLAnchorElement>('a.qr-code')!;
