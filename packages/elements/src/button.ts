@@ -38,6 +38,7 @@ export class SigportButton extends LitElement {
     include: {},
     exclude: {},
     appName: { attribute: 'app-name' },
+    snapId: { attribute: 'snap-id' },
     relays: {},
     namespace: {},
     hideApps: { attribute: 'hide-apps', converter: hideAppsConverter },
@@ -69,6 +70,7 @@ export class SigportButton extends LitElement {
   declare include: string | undefined;
   declare exclude: string | undefined;
   declare appName: string | undefined;
+  declare snapId: string | undefined;
   declare relays: string | undefined;
   declare namespace: string | undefined;
   declare hideApps: HideApps;

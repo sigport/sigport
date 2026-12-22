@@ -72,6 +72,7 @@ export interface SignInProps {
   readonly include?: string;
   readonly exclude?: string;
   readonly appName?: string;
+  readonly snapId?: string;
   /** Hide the lists of extensions and signer apps: all (`true`) or only these adapters' (`'extension'`, `['extension', 'remote']`). */
   readonly hideApps?: boolean | string | readonly string[];
   /** Draw no chevron on rows that open another view. */
@@ -158,6 +159,7 @@ function useElement(tag: 'sigport-signin' | 'sigport-button', props: SignInProps
     ...(props.include ? { include: props.include } : {}),
     ...(props.exclude ? { exclude: props.exclude } : {}),
     ...(props.appName ? { 'app-name': props.appName } : {}),
+    ...(props.snapId ? { 'snap-id': props.snapId } : {}),
     ...(props.hideApps ? { 'hide-apps': props.hideApps === true ? '' : joined(props.hideApps as string | readonly string[]) } : {}),
     ...(props.hideChevrons ? { 'hide-chevrons': '' } : {}),
     ...(props.sides ? { sides: props.sides } : {}),
@@ -188,7 +190,7 @@ function useElement(tag: 'sigport-signin' | 'sigport-button', props: SignInProps
  *
  * @example
  * ```tsx
- * <SignIn exclude="onekey,guest" appName="My app" onSignIn={(account) => setUser(account)} />
+ * <SignIn exclude="metamask,onekey" appName="My app" onSignIn={(account) => setUser(account)} />
  * ```
  */
 export function SignIn(props: SignInProps): ReactElement {

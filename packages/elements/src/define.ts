@@ -22,6 +22,7 @@ SigportSignIn.createDefault = (element) => {
   });
   return createSigport({
     adapters: all({
+      ...(element.snapId ? { metamask: { snapId: element.snapId } } : {}),
       extension: apps('extension'),
       remote: { ...apps('remote'), ...(element.relays ? { relays: list(element.relays)! } : {}), ...(element.manualPairing ? { autoPairing: false } : {}) },
     }),

@@ -131,6 +131,7 @@ const TYPE_NAMES: Readonly<Record<string, string>> = {
   ncryptsec: 'local identity',
   readonly: 'read-only',
   onekey: 'OneKey',
+  'metamask-snap': 'MetaMask',
   passkey: 'passkey',
 };
 

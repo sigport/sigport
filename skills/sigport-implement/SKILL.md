@@ -1,6 +1,6 @@
 ---
 name: sigport-implement
-description: Add Nostr sign-in to a web app with sigport, in any framework (React, Vue, Svelte, Solid, Angular, plain HTML). Use when someone wants users to log in with a Nostr browser extension (NIP-07), remote signer or bunker (NIP-46), passkey, OneKey wallet, a local key, read-only, or a guest key, or asks to "add nostr login".
+description: Add Nostr sign-in to a web app with sigport, in any framework (React, Vue, Svelte, Solid, Angular, plain HTML). Use when someone wants users to log in with a Nostr browser extension (NIP-07), remote signer or bunker (NIP-46), passkey, MetaMask Snap, OKX or OneKey wallet, a local key, read-only, or a guest key, or asks to "add nostr login".
 ---
 
 # Add sigport to an app
@@ -54,9 +54,9 @@ Angular: import `@sigport/elements/define` in `main.ts`, add `CUSTOM_ELEMENTS_SC
 
 ## 3. Choose the sign-in methods
 
-The built-in adapter ids are `extension`, `remote`, `onekey`, `passkey`, `local`, `readonly` and `guest`.
+The built-in adapter ids are `extension`, `remote`, `metamask`, `onekey`, `passkey`, `local`, `readonly` and `guest`.
 
-- **All, minus some:** use the attribute `exclude="onekey,guest"`, or `all({ exclude: ['onekey', 'guest'] })` in code.
+- **All, minus some:** use the attribute `exclude="metamask,onekey"`, or `all({ exclude: ['metamask', 'onekey'] })` in code.
 - **Exactly these:** use the attribute `include="extension,remote,passkey"`, or list the adapters yourself:
 
 ```ts
@@ -75,6 +75,7 @@ Importing adapters one by one keeps the rest out of the bundle. `@sigport/elemen
 ## 4. Options that matter
 
 - `app: { name, url, image }`: how the app introduces itself to remote signers.
+- `metamask({ snapId })`: MetaMask needs a Snap that holds Nostr keys. Without one, it is listed as "Not ready yet". The attribute is `snap-id`.
 - `remote({ relays, pool })`: the pairing relays, and an applesauce `RelayPool` to share.
 - `passkey({ salt, info, rpName })`: these settings derive the key. Changing them changes every user's key, so set them once and never change them.
 - `storage` / `namespace`: accounts are remembered in `localStorage` under `sigport:accounts:v1`. Pass `storage: null` to remember nothing.

@@ -13,6 +13,7 @@ const sigport = createSigport({
   app: { name: 'kernl' },
   adapters: all({
     passkey: { salt: 'kernl passkey identity v1', info: 'kernl secp256k1 key v1', rpName: 'kernl' },
+    metamask: { snapId: import.meta.env.PUBLIC_KERNL_IDENTITY_SNAP },
     remote: { pool: kernl.pool },
     guest: { name: 'Just looking' },
   }),
@@ -22,7 +23,7 @@ const sigport = createSigport({
 | kernl | sigport |
 |---|---|
 | `PasskeyIdentity` | `PasskeyAccount` (account type `passkey`, same saved form) |
-| `SnapIdentity` | None: sigport has no MetaMask adapter yet ([#6](https://github.com/sigport/sigport/issues/6)) |
+| `SnapIdentity` | `SnapAccount` (`metamask-snap`) |
 | `OneKeyIdentity` | `OneKeyAccount` (`onekey`) |
 | `OkxIdentity` | Removed: OKX Wallet's Nostr key is for the Nostr Assets Protocol, not NIP-07 signing for Nostr apps |
 | `createThrowawayIdentity` | `createThrowawayAccount` (`throwaway`) |

@@ -1,11 +1,12 @@
 # Choosing sign-in methods
 
-sigport ships seven adapters. Their ids:
+sigport ships nine adapters. Their ids:
 
 | id | Signs in with |
 |---|---|
 | `extension` | A browser extension (NIP-07): Alby, nos2x, Keys.band… |
 | `remote` | A signer on another device (NIP-46): Amber, Primal, Nsec.app… |
+| `metamask` | MetaMask, through a Snap that holds a Nostr key |
 | `onekey` | The OneKey wallet |
 | `passkey` | The device's screen lock (WebAuthn PRF) |
 | `local` | A new key made here and encrypted with a password |
@@ -19,7 +20,7 @@ You can offer all of them, all but some, or only the ones you name.
 With attributes:
 
 ```html
-<sigport-signin exclude="onekey,guest"></sigport-signin>
+<sigport-signin exclude="onekey,metamask"></sigport-signin>
 ```
 
 In code:
@@ -28,7 +29,7 @@ In code:
 import { createSigport } from '@sigport/core';
 import { all } from '@sigport/core/all';
 
-const sigport = createSigport({ adapters: all({ exclude: ['onekey', 'guest'] }) });
+const sigport = createSigport({ adapters: all({ exclude: ['onekey', 'metamask'] }) });
 ```
 
 ## Only the ones you name
@@ -79,6 +80,7 @@ Options go to the adapter's factory, or to `all()` under the adapter's id:
 
 ```ts
 all({
+  metamask: { snapId: 'npm:@sigport/snap' },
   remote: { dropAfterMs: 3000 },
   passkey: { rpName: 'My app' },
   local: { minPassword: 16 },

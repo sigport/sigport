@@ -18,6 +18,7 @@ sigport turns codes into sentences before putting them in `state.error`. A messa
 | `unavailable:passkey-secret` | This passkey cannot sign here. Try another one, or another way to sign in. |
 | `unavailable:wallet-missing` | The wallet is not in this browser any more. |
 | `unavailable:wallet-cannot-encrypt` | The wallet cannot encrypt messages. |
+| `unavailable:snap-unconfigured` | MetaMask sign-in is not set up on this site. |
 | `invalid:wallet-key`, `invalid:wallet-signature` | The wallet answered with something that does not check out. |
 | `denied:plaintext-key-persistence` | This identity cannot be remembered. |
 

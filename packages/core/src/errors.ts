@@ -18,6 +18,7 @@ export const DEFAULT_MESSAGES: Readonly<Record<string, string>> = {
   'unavailable:wallet-missing': 'The wallet is not in this browser any more.',
   'unavailable:wallet-cannot-encrypt': 'The wallet cannot encrypt messages.',
   'unavailable:extension-missing': 'No signing extension was found in this browser.',
+  'unavailable:snap-unconfigured': 'MetaMask sign-in is not set up on this site.',
   'denied:usb-chooser-closed': 'No device was picked. Try again and choose your OneKey.',
   'denied:device-rejected': 'You declined on your OneKey.',
   'unavailable:usb-unsupported': 'This browser cannot reach USB devices. Use Chrome or Edge on a computer.',

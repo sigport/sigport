@@ -172,7 +172,7 @@ function defaultStorage(): StorageLike | null {
  * import { createSigport } from '@sigport/core';
  * import { all } from '@sigport/core/all';
  *
- * const sigport = createSigport({ adapters: all({ exclude: ['onekey'] }), app: { name: 'My app' } });
+ * const sigport = createSigport({ adapters: all({ exclude: ['metamask'] }), app: { name: 'My app' } });
  * sigport.subscribe((state) => render(state));
  * await sigport.detect();
  * ```

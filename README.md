@@ -25,7 +25,7 @@ sigport is a sign-in panel for Nostr apps, and the logic underneath it. It reads
 
 It started as the sign-in in [kernl](https://github.com/kernlize/web). sigport takes it out of kernl, keeps it working the same way, and gives it a neutral look so any project can use it.
 
-- **Seven ways in.** Browser extensions (NIP-07), remote signers (NIP-46, by QR code or `bunker://`), passkeys, OneKey, a password-encrypted local key, read-only, and a throwaway guest key.
+- **Eight ways in.** Browser extensions (NIP-07), remote signers (NIP-46, by QR code or `bunker://`), passkeys, MetaMask through a Snap, OneKey, a password-encrypted local key, read-only, and a throwaway guest key.
 - **Use as much as you want.** At one end, import a component and write a few lines. At the other, keep the detection, ranking and adapters, and draw every pixel yourself.
 - **Offer exactly what you want.** Include all and exclude some, or name the ones you want.
 - **One folder per adapter.** Each sign-in method is a plain object in its own folder. Adding one means adding a folder, and it works in every framework without UI code.
@@ -62,7 +62,7 @@ Prefer a button that opens it in a dialog? Use `<sigport-button app-name="My app
 // React: npm i @sigport/react
 import { SignIn } from '@sigport/react';
 
-<SignIn appName="My app" exclude="onekey,guest" onSignIn={(account) => setUser(account)} />;
+<SignIn appName="My app" exclude="metamask,onekey" onSignIn={(account) => setUser(account)} />;
 ```
 
 Vue, Svelte, Solid and Angular are the same component under their own conventions. See [Frameworks](https://sigport.dev/docs/guide/frameworks).
@@ -93,11 +93,11 @@ import { remote } from '@sigport/core/adapters/remote';
 import { passkey } from '@sigport/core/adapters/passkey';
 
 all();                                     // every method
-all({ exclude: ['onekey', 'guest'] });       // all, minus some
+all({ exclude: ['metamask', 'onekey'] });       // all, minus some
 [extension(), remote(), passkey()];        // only these
 ```
 
-With the elements, use attributes instead: `exclude="onekey,guest"` or `include="extension,remote,passkey"`.
+With the elements, use attributes instead: `exclude="metamask,onekey"` or `include="extension,remote,passkey"`.
 
 The extension and signer app lists are JSON files in [`@sigport/apps`](packages/apps). Hide them (`hide-apps`), or edit them per app with `apps`. By default the panel lists as many as fit in the window (`apps-limit="auto"`) and puts the rest behind "Show more"; a number fixes the count. The remote signer checks its relays, then shows its QR code as soon as it opens; on a phone, tapping the code opens the signer app. People can change the relays, with optional suggestions from relay monitors (`suggest-relays`, NIP-66). See [Apps and pairing](https://sigport.dev/docs/guide/apps).
 
@@ -107,6 +107,7 @@ To keep the other adapters out of your bundle, pass the session to the panel you
 |---|---|---|
 | `extension` | A browser extension (NIP-07): Alby, nos2x, Keys.band… | extension |
 | `remote` | A signer on another device (NIP-46): Amber, Primal, Nsec.app… | remote |
+| `metamask` | MetaMask, through a Snap that holds a Nostr key | wallet |
 | `onekey` | The OneKey wallet | wallet |
 | `passkey` | The device's screen lock (WebAuthn PRF) | passkey |
 | `local` | A new key, encrypted with a password (NIP-49) | create |
@@ -125,6 +126,7 @@ packages/core/src/adapters/
 ├── extension/    index.ts
 ├── guest/        index.ts
 ├── local/        index.ts
+├── metamask/     index.ts, logo.ts, signer.ts
 ├── onekey/       index.ts, logo.ts
 ├── passkey/      index.ts, signer.ts
 ├── readonly/     index.ts
@@ -180,6 +182,7 @@ graph TD
 | [`@sigport/vue`](packages/vue) | `<SignIn>`, `<SignInButton>`, `useSigport`, `provideSigport` |
 | [`@sigport/svelte`](packages/svelte) | `<SignIn>`, `<SignInButton>`, `sigportStore` |
 | [`@sigport/solid`](packages/solid) | `SignIn`, `SignInButton`, `useSigport`, `SigportContext` |
+| [`@sigport/snap`](packages/snap) | A MetaMask Snap that holds a Nostr key (NIP-06 path), for the `metamask` adapter. Runs in MetaMask Flask until MetaMask allowlists it |
 
 ## Agent skills
 

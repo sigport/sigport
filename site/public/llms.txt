@@ -1,6 +1,6 @@
 # sigport
 
-> Nostr sign-in for any web app. One adapter interface for NIP-07 browser extensions, NIP-46 remote signers, passkeys and OneKey wallets, encrypted local keys, read-only and guest keys. Drop-in web components with React, Vue, Svelte and Solid wrappers, or a headless core for your own UI. Free and open source (MIT).
+> Nostr sign-in for any web app. One adapter interface for NIP-07 browser extensions, NIP-46 remote signers, passkeys, MetaMask Snaps and OneKey wallets, encrypted local keys, read-only and guest keys. Drop-in web components with React, Vue, Svelte and Solid wrappers, or a headless core for your own UI. Free and open source (MIT).
 
 ## Start here
 
@@ -10,10 +10,11 @@
 - [Frameworks](https://sigport.dev/docs/guide/frameworks): React, Vue, Svelte, Solid, Angular, plain HTML
 - [Your own UI](https://sigport.dev/docs/guide/headless): the headless store and `describeRows`
 - [Theming and customizing](https://sigport.dev/docs/guide/customize): `--sigport-*` tokens, parts (including `tile-<id>`), strings, matching an existing screen (`hide-chevrons`, `sides`, `paste-first`, `keep-header`, `back`, `view-note`, `views`, `account-<pubkey>` slot), subclassing
+- [The MetaMask Snap](https://sigport.dev/docs/guide/metamask-snap): `@sigport/snap`, its methods, NIP-06 identity, and where it installs today
 
 ## Adapters
 
-- [Built-in adapters](https://sigport.dev/docs/adapters/): extension, remote, onekey, passkey, local, readonly, guest
+- [Built-in adapters](https://sigport.dev/docs/adapters/): extension, remote, metamask, onekey, passkey, local, readonly, guest
 - [Writing an adapter](https://sigport.dev/docs/adapters/writing): `defineAdapter({ id, kind, label, note, detect, connect | view })`
 
 ## Reference
@@ -30,7 +31,7 @@
 
 ```html
 <script type="module">import '@sigport/elements/define';</script>
-<sigport-signin app-name="My app" exclude="onekey,guest"></sigport-signin>
+<sigport-signin app-name="My app" exclude="metamask,onekey"></sigport-signin>
 ```
 
 The `sigport-signin` event's `detail.account` is an applesauce IAccount with `pubkey` and `signEvent()`.

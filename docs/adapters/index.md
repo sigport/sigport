@@ -64,6 +64,19 @@ const signer = await NostrConnectSigner.fromNbunksec(nbunksec, { pool });
 - **The `nbunksec` is a secret.** It holds the client key the signer trusts, so anyone with it can ask the signer to sign. Send it over HTTPS only, and store it like a password.
 - **Use `storage: null`** (or a `StorageLike` you control) when the session goes to a server. Otherwise the same client key also stays in `localStorage`, at `sigport:accounts:v1`.
 
+## metamask
+
+MetaMask, through a Snap that holds a Nostr key.
+
+```ts
+import { metamask } from '@sigport/core/adapters/metamask';
+metamask({ snapId?, logo? });
+```
+
+- **Detection:** MetaMask is found by EIP-6963 announcement, never through `window.ethereum`. Without `snapId` it is listed as "Not ready yet". If it is too old for Snaps, it shows "Needs an update".
+- **Signing in:** one click. MetaMask asks to install the Snap the first time.
+- **The Snap:** sigport's own is `npm:@sigport/snap`. It isn't the default, because release MetaMask installs it only once MetaMask allowlists it. Until then it runs in MetaMask Flask. See [The MetaMask Snap](../guide/metamask-snap).
+
 ## onekey
 
 The OneKey wallet (`window.$onekey.nostr`).

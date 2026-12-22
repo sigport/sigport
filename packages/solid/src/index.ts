@@ -39,6 +39,7 @@ export interface SignInProps {
   readonly include?: string;
   readonly exclude?: string;
   readonly appName?: string;
+  readonly snapId?: string;
   readonly hideApps?: boolean | string | readonly string[];
   readonly hideChevrons?: boolean;
   readonly sides?: 'all' | 'disabled' | 'none';
@@ -79,7 +80,7 @@ function wrapper(tag: 'sigport-signin' | 'sigport-button') {
       element.animations = props.animations;
       element.views = props.views;
       element.setAttribute('theme', props.theme ?? 'auto');
-      for (const [name, value] of [['include', props.include], ['exclude', props.exclude], ['app-name', props.appName], ['apps-limit', props.appsLimit === undefined ? undefined : String(props.appsLimit)], ['apps-more', props.appsMore], ['relay-timeout', props.relayTimeout === undefined ? undefined : String(props.relayTimeout)], ['relay-monitors', joined(props.relayMonitors)], ['monitor-pubkeys', joined(props.monitorPubkeys)], ['monitor-max-age', props.monitorMaxAge], ['hide-apps', typeof props.hideApps === 'boolean' ? undefined : joined(props.hideApps)], ['sides', props.sides], ['relays', joined(props.relays)], ['namespace', props.namespace], ['motion', props.motion], ['back', props.back], ['view-note', props.viewNote]] as const) {
+      for (const [name, value] of [['include', props.include], ['exclude', props.exclude], ['app-name', props.appName], ['snap-id', props.snapId], ['apps-limit', props.appsLimit === undefined ? undefined : String(props.appsLimit)], ['apps-more', props.appsMore], ['relay-timeout', props.relayTimeout === undefined ? undefined : String(props.relayTimeout)], ['relay-monitors', joined(props.relayMonitors)], ['monitor-pubkeys', joined(props.monitorPubkeys)], ['monitor-max-age', props.monitorMaxAge], ['hide-apps', typeof props.hideApps === 'boolean' ? undefined : joined(props.hideApps)], ['sides', props.sides], ['relays', joined(props.relays)], ['namespace', props.namespace], ['motion', props.motion], ['back', props.back], ['view-note', props.viewNote]] as const) {
         if (value) element.setAttribute(name, value);
         else element.removeAttribute(name);
       }

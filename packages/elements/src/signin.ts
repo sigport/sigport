@@ -148,7 +148,7 @@ export interface SignInDetail {
  * @slot account-<pubkey> - A remembered or signed-in account's name, in place of the one sigport knows.
  * @example
  * ```html
- * <sigport-signin exclude="onekey,guest" app-name="My app"></sigport-signin>
+ * <sigport-signin exclude="metamask,onekey" app-name="My app"></sigport-signin>
  * ```
  */
 export class SigportSignIn extends LitElement {
@@ -161,6 +161,7 @@ export class SigportSignIn extends LitElement {
     include: {},
     exclude: {},
     appName: { attribute: 'app-name' },
+    snapId: { attribute: 'snap-id' },
     relays: {},
     namespace: {},
     bare: { type: Boolean, reflect: true },
@@ -214,6 +215,8 @@ export class SigportSignIn extends LitElement {
   declare exclude: string | undefined;
   /** How the app introduces itself to signers. */
   declare appName: string | undefined;
+  /** The MetaMask Snap that holds keys. */
+  declare snapId: string | undefined;
   /** Pairing relays, comma separated. */
   declare relays: string | undefined;
   /** Storage key prefix. */

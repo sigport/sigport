@@ -17,8 +17,8 @@ publish=false
 say() { printf '\n\033[1m%s\033[0m\n' "$*"; }
 fail() { printf '\033[31m%s\033[0m\n' "$*" >&2; exit 1; }
 
-# Dependencies before dependents: apps → core → elements → the bindings.
-PACKAGES=(apps core elements react vue svelte solid)
+# Dependencies before dependents: apps → core → elements → the bindings; the Snap stands alone.
+PACKAGES=(apps core elements react vue svelte solid snap)
 if [[ -n "${ONLY:-}" ]]; then
   read -r -a only <<<"$ONLY"
   for dir in "${only[@]}"; do [[ -d "packages/$dir" ]] || fail "ONLY names packages/$dir, which doesn't exist."; done
@@ -37,6 +37,8 @@ git fetch -q origin "$branch"
 say "Installing, building and testing"
 pnpm install --frozen-lockfile
 pnpm build
+git diff --exit-code packages/snap/snap.manifest.json >/dev/null || fail "The Snap's manifest shasum changed on build; commit it first."
+pnpm --filter @sigport/snap check
 pnpm typecheck
 pnpm test
 
@@ -91,3 +93,6 @@ for dir in "${PACKAGES[@]}"; do
   name=$(node -p "require('./packages/$dir/package.json').name")
   echo "  https://www.npmjs.com/package/$name/access"
 done
+echo
+echo "  The Snap's checksum in packages/snap/allowlist must match what npm serves:"
+echo "  npm pack @sigport/snap@$(node -p "require('./packages/snap/package.json').version") and compare its snap.manifest.json shasum."

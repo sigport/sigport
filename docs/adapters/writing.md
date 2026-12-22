@@ -10,6 +10,7 @@ To add one to sigport itself, create `packages/core/src/adapters/<id>/index.ts`:
 packages/core/src/adapters/
 ├── extension/   index.ts
 ├── remote/      index.ts
+├── metamask/    index.ts, signer.ts, logo.ts
 ├── onekey/      index.ts, logo.ts
 ├── passkey/     index.ts, signer.ts
 ├── local/       index.ts
