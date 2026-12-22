@@ -75,7 +75,7 @@ describe('policy: every setting reaches every way of using the panel', () => {
     // And it passes them on: each is used in the panel's template.
     const template = source('button.ts').slice(source('button.ts').indexOf('<sigport-signin'));
     const dropped = button
-      .filter(([name]) => !['sigport', 'strings', 'theme', 'include', 'exclude', 'appName', 'snapId', 'relays', 'namespace', 'relayTimeout', 'suggestRelays', 'relayMonitors', 'monitorPubkeys', 'monitorMaxAge', 'manualPairing'].includes(name))
+      .filter(([name]) => !['sigport', 'strings', 'theme', 'include', 'exclude', 'appName', 'relays', 'namespace', 'relayTimeout', 'suggestRelays', 'relayMonitors', 'monitorPubkeys', 'monitorMaxAge', 'manualPairing'].includes(name))
       // Those go to the session the button makes (createDefault reads them off the button), not to the panel.
       .filter(([name]) => !template.includes(`this.${name}}`))
       .map(([name]) => name);
