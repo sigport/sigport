@@ -5,7 +5,6 @@ type SigportAttributes = DetailedHTMLProps<HTMLAttributes<HTMLElement>, HTMLElem
   include?: string;
   exclude?: string;
   'app-name'?: string;
-  'snap-id'?: string;
   bare?: string;
   class?: string;
 };

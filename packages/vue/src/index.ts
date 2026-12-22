@@ -50,7 +50,6 @@ const props = {
   include: String,
   exclude: String,
   appName: String,
-  snapId: String,
   hideApps: { type: [Boolean, String, Array] as PropType<boolean | string | readonly string[]>, default: false },
   hideChevrons: Boolean,
   sides: String as PropType<'all' | 'disabled' | 'none'>,
@@ -104,7 +103,6 @@ function wrapper(tag: 'sigport-signin' | 'sigport-button', name: string) {
           include: p.include,
           exclude: p.exclude,
           'app-name': p.appName,
-          'snap-id': p.snapId,
           'hide-apps': p.hideApps === true ? '' : p.hideApps ? joined(p.hideApps as string | readonly string[]) : undefined,
           'hide-chevrons': p.hideChevrons ? '' : undefined,
           sides: p.sides,
@@ -138,7 +136,7 @@ function wrapper(tag: 'sigport-signin' | 'sigport-button', name: string) {
  *
  * @example
  * ```vue
- * <SignIn exclude="metamask,onekey" app-name="My app" @signin="onSignIn" />
+ * <SignIn exclude="onekey,guest" app-name="My app" @signin="onSignIn" />
  * ```
  */
 export const SignIn = wrapper('sigport-signin', 'SigportSignIn');
