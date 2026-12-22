@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { createSigport, type PageScope } from '@sigport/core';
 import { DEFAULT_PAIRING_RELAYS, remote } from '@sigport/core/adapters/remote';
 import { finalizeEvent, generateSecretKey } from 'nostr-tools/pure';
@@ -113,6 +115,16 @@ describe('remote signer relays in the panel', () => {
     await pane.updateComplete;
     expect(pane.querySelector('[role=alert]')!.textContent).toContain('dead.example did not answer');
     expect(pane.querySelectorAll('.relay-row')).toHaveLength(2);
+  });
+
+  it('leaves the homepage demo on the default pairing relays', async () => {
+    const page = readFileSync(resolve(process.cwd(), '../../site/src/pages/index.astro'), 'utf8');
+    const demos = page.match(/<sigport-signin [^>]*><\/sigport-signin>/g) ?? [];
+    expect(demos).toHaveLength(1);
+    document.body.innerHTML = demos[0]!;
+    const element = document.querySelector('sigport-signin') as SigportSignIn;
+    await element.updateComplete;
+    expect(element.sigport!.pairingRelays('remote')).toEqual(DEFAULT_PAIRING_RELAYS);
   });
 
   it('suggests relays from monitors only when turned on', async () => {
